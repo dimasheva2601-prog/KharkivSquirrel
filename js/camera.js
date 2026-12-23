@@ -2,7 +2,7 @@
 let stream = null, raf = 0;
 export function stopCamera() { cancelAnimationFrame(raf); raf = 0; if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; } }
 
-async function open(cam, onErr) {
+export async function open(cam, onErr) {
   if (!navigator.mediaDevices?.getUserMedia) { onErr('Камера недоступна в цьому браузері. Введіть код із таблички вручну.'); return null; }
   try {
     stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 } }, audio: false });

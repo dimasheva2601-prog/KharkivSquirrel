@@ -68,9 +68,9 @@ await check('Маршрут без мережі: пунктир-запасний
   assert(await p.$('.leaflet-container'), 'немає мапи');
   assert((await p.$$('.leaflet-marker-icon, .leaflet-interactive')).length >= 6, 'замало обʼєктів на мапі');
 });
-await check('Колекція: 11 карток, усі закриті', async () => {
+await check('Колекція: 13 карток, усі закриті', async () => {
   await p.click('nav button:nth-child(4)'); await p.waitForTimeout(300); await shot('04_cards');
-  assert((await p.$$('.kcard')).length === 11, 'карток ' + (await p.$$('.kcard')).length);
+  assert((await p.$$('.kcard')).length === 13, 'карток ' + (await p.$$('.kcard')).length);
 });
 await check('Неправильний код не зараховує картку', async () => {
   await p.click('.kcard >> nth=0'); await p.click('text=Я на місці'); await p.fill('input[type=text]', 'НЕВІРНО'); await p.click('text=Перевірити код');
@@ -148,7 +148,7 @@ await check('Шар укриттів вмикається вручну, «Спи
   await p.click('.maptools button:has-text("Укриття")'); await p.waitForTimeout(400);
   assert((await p.$$('.pin.sh')).length === 5, 'шар укриттів не ввімкнувся');
   await p.click('.maptools button:has-text("Список поруч")'); await p.waitForTimeout(300); await shot('10_nearby');
-  const rows = await p.$$('.near li'); assert(rows.length === 16, 'рядків ' + rows.length);
+  const rows = await p.$$('.near li'); assert(rows.length === 18, 'рядків ' + rows.length);
   assert(/м ·|км ·/.test(await p.textContent('.near')), 'немає відстаней');
   await p.click('button:has-text("Показати мапу")'); await p.waitForTimeout(300);
   await p.click('.maptools button:has-text("Укриття")'); await p.waitForTimeout(300);

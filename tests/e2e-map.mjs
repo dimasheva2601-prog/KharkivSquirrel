@@ -49,7 +49,7 @@ await check(`Мапа запитує тайли центру Харкова (${C
   assert(seen.osm.includes(CENTER), 'немає центрального тайла: ' + seen.osm.join(','));
   assert(await tiles(p) >= 6, 'намальовано тайлів: ' + await tiles(p));
   assert(seen.carto.length === 0, 'запасний сервер викликано без потреби');
-  assert((await p.$$('.pin')).length >= 11, 'немає точок');
+  assert((await p.$$('.pin')).length >= 13, 'немає точок');
   await p.screenshot({ path: OUT + 'm1_tiles_osm.png' }); assert(!errs.length, errs.join('|')); await ctx.close();
 });
 await check('Якщо OSM недоступний, мапа переходить на запасний сервер (CARTO)', async () => {
@@ -100,7 +100,7 @@ await check('Офлайн: після першого відкриття заст
   await p.reload(); await p.waitForTimeout(1200);   // тепер сторінкою керує service worker
   await ctx.setOffline(true);
   await p.reload(); await p.waitForTimeout(1500); await close(p);
-  assert((await p.$$('.pin')).length >= 11, 'без мережі немає точок');
+  assert((await p.$$('.pin')).length >= 13, 'без мережі немає точок');
   await p.click('nav button:nth-child(5)'); await p.click('label:has-text("Навчальна тривога") input'); await p.waitForTimeout(800);
   assert(/метро/i.test(await p.textContent('.sheet')), 'без мережі немає укриттів');
   await p.screenshot({ path: OUT + 'm6_offline.png' }); await ctx.close();

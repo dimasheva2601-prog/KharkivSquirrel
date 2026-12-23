@@ -224,6 +224,46 @@
    "short_en": "The city's main park, and home of the glass squirrel by the entrance.",
    "text_en": "The park was laid out at the end of the 19th century with the money and work of townspeople; it officially opened in 1907. The colonnade at the Sumska Street entrance was built in 1952 and restored in 2006. During the 2022 shelling, about 70 MLRS rockets and two missiles hit the park, damaging rides, alleys and trees.",
    "fact_en": "Since 2011 a glass squirrel sculpture has stood at the park entrance, an unofficial relative of our Keeper."
+  },
+  {
+   "id": "opera",
+   "name": "Театр опери та балету",
+   "name_en": "Opera and Ballet Theatre",
+   "lat": 49.99922,
+   "lon": 36.23223,
+   "radius": 120,
+   "rarity": 2,
+   "year": 1991,
+   "keeper": "Примадонна",
+   "keeper_en": "Prima Donna",
+   "short": "Велетенський театр-постмодерн на Сумській, навпроти Дзеркального струменя.",
+   "short_en": "A giant postmodern theatre on Sumska Street, opposite the Mirror Stream.",
+   "text": "Трупу заснували 1925 року як «Українську державну столичну оперу», і саме в Харкові вперше в Україні поставили опери Миколи Лисенка «Різдвяна ніч» і «Утоплена». Нинішню будівлю почали зводити 1970 року, а в жовтні 1991-го театр переїхав до неї. Будівлю в стилі постмодернізму облицьовано туфом; у ній дві зали — приблизно на 1500 і на 400 місць.",
+   "text_en": "The company was founded in 1925 as the Ukrainian State Capital Opera, and it was in Kharkiv that Mykola Lysenko's operas Christmas Night and The Drowned Maiden were first staged in Ukraine. Construction of the current building began in 1970, and in October 1991 the theatre moved in. The postmodern building is faced with tufa; it has two halls of about 1,500 and 400 seats.",
+   "fact": "Проєкт будівлі спершу розробляли для Києва, а втілили в Харкові.",
+   "fact_en": "The building was first designed for Kyiv but was built in Kharkiv.",
+   "code": "ЛИСЕНКО",
+   "source": "Telegraf (2025): «Як раніше виглядав Театр опери та балету в Харкові»; Wikipedia: Kharkiv State Academic Opera and Ballet Theatre; координати: opera-europa.org, aroundus.com"
+  },
+  {
+   "id": "muzey",
+   "name": "Історичний музей імені Сумцова",
+   "name_en": "Sumtsov Historical Museum",
+   "lat": 49.9925,
+   "lon": 36.2305,
+   "radius": 80,
+   "rarity": 1,
+   "year": 1920,
+   "keeper": "Літописиця",
+   "keeper_en": "Chronicler",
+   "short": "Головний історичний музей міста поруч з Університетською гіркою.",
+   "short_en": "The city's main history museum next to University Hill.",
+   "text": "Музей заснували 21 січня 1920 року як Музей Слобідської України імені Григорія Сковороди; у 1920–1922 роках його очолював академік Микола Сумцов. Сюди передали найкращі колекції музею Харківського університету та міського художньо-промислового музею. Нині колекція налічує близько 330 тисяч предметів.",
+   "text_en": "The museum was founded on 21 January 1920 as the Hryhorii Skovoroda Museum of Sloboda Ukraine; from 1920 to 1922 it was headed by Academician Mykola Sumtsov. It received the best collections of the Kharkiv University museum and the city Art and Industry Museum. Today the collection numbers about 330,000 objects.",
+   "fact": "Сьогодні музей носить ім’я свого першого очільника — історика й етнографа Миколи Сумцова.",
+   "fact_en": "Today the museum bears the name of its first head, the historian and ethnographer Mykola Sumtsov.",
+   "code": "СУМЦОВ",
+   "source": "museum.kh.ua (сайт музею); Wikipedia: M. F. Sumtsov Kharkiv Historical Museum; museum.kh.ua/docs (Сумцовські читання 2022)"
   }
  ]
 }

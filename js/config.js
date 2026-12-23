@@ -4,6 +4,9 @@ window.HB_CONFIG = {
   // Адреса хмарної функції, що повертає {"status":"active"|"clear","updated":"ISO"}.
   // Порожньо — застосунок чесно показує «невідомо».
   ALERTS_URL: "",
+  // Ідентифікатор OAuth-клієнта Google (не секрет) для копії прогресу на Google Диску; порожньо — кнопку сховано.
+  // Створення: Google Cloud Console → APIs & Services → Credentials → OAuth client ID (Web), джерело — адреса GitHub Pages.
+  GOOGLE_CLIENT_ID: "",
   ALERTS_REGION: "Харківська область",
   POLL_SECONDS: 15,
   // Пішохідні й автомобільні маршрути (OSRM на даних OpenStreetMap, сервери FOSSGIS).

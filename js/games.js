@@ -111,3 +111,7 @@ export function truth(box, all, p, done) {
 
 export function pick(p, _all, forced) { const g = [tap, chrono, quiz, restore, truth]; if (forced) return { tap, chrono, quiz, restore, truth, memory }[forced] || g[0]; return g[Math.floor(Math.random() * g.length)]; }
 export function calmList() { return [['Пам’ять', memory], ['Реставратор', restore], ['Правда чи міф', truth], ['Хронологія', chrono], ['Вікторина', quiz]]; }
+
+// Назва гри для подій (завдання дня «Правда чи міф»).
+const KEYS = new Map([[tap, 'tap'], [chrono, 'chrono'], [quiz, 'quiz'], [memory, 'memory'], [restore, 'restore'], [truth, 'truth']]);
+export const keyOf = fn => KEYS.get(fn) || '';

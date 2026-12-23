@@ -25,10 +25,11 @@
     "blah",
     "pokr",
     "usp",
+    "muzey",
     "nik",
     "zerk"
    ],
-   "minutes": 40,
+   "minutes": 45,
    "desc": "Від смугастого собору над Лопанню до Дзеркального струменя: найдавніша частина Харкова.",
    "name_en": "Heart of the city",
    "desc_en": "From the striped cathedral above the Lopan to the Mirror Stream: the oldest part of Kharkiv."
@@ -39,11 +40,12 @@
    "mode": "foot",
    "stops": [
     "zerk",
+    "opera",
     "shev",
     "derzh",
     "slovo"
    ],
-   "minutes": 45,
+   "minutes": 50,
    "desc": "Сад Шевченка, Держпром і дім «Розстріляного відродження».",
    "name_en": "From Sumska to Slovo",
    "desc_en": "Shevchenko Garden, Derzhprom and the home of the Executed Renaissance."
