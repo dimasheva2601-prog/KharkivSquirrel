@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -40 1180 560" font-family="Fira Sans, sans-serif">
+<rect y="-40" width="1180" height="560" fill="#fff"/>
+<rect x="70" y="239.99999999999997" width="1100" height="50.0" fill="#E8A33D" opacity=".18"/>
+<rect x="70" y="-32" width="26" height="14" fill="#E8A33D" opacity=".35"/><text x="104" y="-20" font-size="14" fill="#8a5a10">0,85–1,1 м — зручно дотягнутися з крісла колісного та дитині (орієнтир ДБН В.2.2-40)</text>
+<line x1="40" y1="460" x2="1170" y2="460" stroke="#2B2118" stroke-width="3"/>
+<line x1="40" y1="460" x2="56" y2="460" stroke="#2B2118" stroke-width="2"/><text x="8" y="465" font-size="14" fill="#2B2118">0 м</text>
+<line x1="40" y1="360.0" x2="56" y2="360.0" stroke="#2B2118" stroke-width="2"/><text x="8" y="365.0" font-size="14" fill="#2B2118">0,5 м</text>
+<line x1="40" y1="260" x2="56" y2="260" stroke="#2B2118" stroke-width="2"/><text x="8" y="265" font-size="14" fill="#2B2118">1 м</text>
+<line x1="40" y1="160.0" x2="56" y2="160.0" stroke="#2B2118" stroke-width="2"/><text x="8" y="165.0" font-size="14" fill="#2B2118">1,5 м</text>
+<line x1="40" y1="60" x2="56" y2="60" stroke="#2B2118" stroke-width="2"/><text x="8" y="65" font-size="14" fill="#2B2118">2 м</text>
+<line x1="48" y1="40.0" x2="48" y2="460" stroke="#2B2118" stroke-width="2"/>
+<rect x="140" y="40.0" width="14" height="420.0" fill="#6b6b6b"/>
+<rect x="154" y="156.0" width="22" height="64" rx="3" fill="#fff" stroke="#B5651D" stroke-width="3"/>
+<rect x="157.3" y="161.12" width="15.399999999999999" height="15.399999999999999" fill="#2B2118" opacity=".85"/>
+<circle cx="165.0" cy="260.0" r="4.84" fill="none" stroke="#B5651D" stroke-width="2" stroke-dasharray="4 3"/>
+<line x1="180" y1="186.0" x2="218" y2="186.0" stroke="#C62828" stroke-width="1.5"/><text x="222" y="191.0" font-size="13" fill="#C62828">QR ≈ 1,35 м</text>
+<line x1="180" y1="260.0" x2="218" y2="260.0" stroke="#C62828" stroke-width="1.5"/><text x="222" y="265.0" font-size="13" fill="#C62828">NFC ≈ 1,0 м</text>
+<text x="170" y="495" text-anchor="middle" font-size="16" font-weight="700" fill="#2B2118">Ліхтарний стовп</text><text x="170" y="513" text-anchor="middle" font-size="13" fill="#555">110×320 мм, хомути</text>
+<rect x="360" y="366.0" width="170" height="12" fill="#8a6a45"/><rect x="520" y="270.0" width="10" height="190.0" fill="#8a6a45"/><rect x="360" y="366.0" width="10" height="94.0" fill="#8a6a45"/><rect x="360" y="324.0" width="10" height="42.0" fill="#5e472e"/><rect x="356" y="320.0" width="62" height="9" fill="#5e472e"/><rect x="364" y="314.0" width="46" height="6" fill="#fff" stroke="#B5651D" stroke-width="3"/><circle cx="490" cy="232.00000000000003" r="16" fill="none" stroke="#2B2118" stroke-width="3"/><path d="M490 248.0 V360.0 H435 V460 M490 276.0 L420 312.0" stroke="#2B2118" stroke-width="3" fill="none"/><line x1="354" y1="316.0" x2="300" y2="316.0" stroke="#C62828" stroke-width="1.5"/><text x="296" y="308.0" text-anchor="end" font-size="13" fill="#C62828">підлокітник</text><text x="296" y="324.0" text-anchor="end" font-size="13" fill="#C62828">≈ 0,7 м</text><text x="445" y="495" text-anchor="middle" font-size="16" font-weight="700" fill="#2B2118">Лавка</text><text x="445" y="513" text-anchor="middle" font-size="13" fill="#555">150×75 мм, телефон кладуть сидячи</text>
+<rect x="640" y="-20.0" width="10" height="480.0" fill="#6b6b6b"/><rect x="640" y="-30.000000000000057" width="170" height="10" fill="#6b6b6b"/><rect x="650" y="5.684341886080802e-14" width="150" height="400.0" fill="#cfe3ef" opacity=".5"/>
+<rect x="606" y="170.0" width="30" height="42" rx="3" fill="#fff" stroke="#B5651D" stroke-width="3"/>
+<rect x="610.5" y="173.36" width="21.0" height="18.900000000000002" fill="#2B2118" opacity=".85"/>
+<circle cx="621.0" cy="224.0" r="6.6" fill="none" stroke="#B5651D" stroke-width="2" stroke-dasharray="4 3"/>
+
+<text x="520" y="136.0" font-size="13" fill="#C62828">центр 1,1–1,4 м</text>
+<text x="660" y="140.0" font-size="13" fill="#555">не на склі:</text><text x="660" y="156.0" font-size="13" fill="#555">скло й відблиски</text><text x="660" y="172.0" font-size="13" fill="#555">заважають QR і NFC</text>
+<text x="700" y="495" text-anchor="middle" font-size="16" font-weight="700" fill="#2B2118">Зупинка транспорту</text><text x="700" y="513" text-anchor="middle" font-size="13" fill="#555">148×210 мм, на стійці</text>
+<rect x="900" y="260.0" width="8" height="200.0" fill="#444"/><rect x="980" y="260.0" width="8" height="200.0" fill="#444"/><rect x="900" y="260.0" width="88" height="6" fill="#444"/>
+<rect x="914" y="256.0" width="60" height="44" rx="3" fill="#fff" stroke="#B5651D" stroke-width="3"/>
+<rect x="923.0" y="259.52" width="42.0" height="19.8" fill="#2B2118" opacity=".85"/>
+
+<line x1="992" y1="260.0" x2="1030" y2="260.0" stroke="#C62828" stroke-width="1.5"/><text x="1034" y="265.0" font-size="13" fill="#C62828">огорожа ≈ 1,0 м</text>
+<text x="945" y="495" text-anchor="middle" font-size="16" font-weight="700" fill="#2B2118">Огорожа, стенд</text><text x="945" y="513" text-anchor="middle" font-size="13" fill="#555">200×150 мм</text>
+<rect x="1050" y="454" width="60" height="6" fill="#fff" stroke="#B5651D" stroke-width="3"/>
+<circle cx="1120" cy="150.0" r="16" fill="none" stroke="#2B2118" stroke-width="3"/><path d="M1120 166.0 v110 l-15 75 M1120 276.0 l15 75" stroke="#2B2118" stroke-width="3" fill="none"/>
+<line x1="1110" y1="160.0" x2="1080" y2="454" stroke="#C62828" stroke-dasharray="5 4" stroke-width="2"/>
+<text x="1075" y="350.0" text-anchor="end" font-size="13" fill="#C62828">≈ 1,6 м</text>
+<text x="1080" y="495" text-anchor="middle" font-size="16" font-weight="700" fill="#2B2118">Бруківка</text><text x="1080" y="513" text-anchor="middle" font-size="13" fill="#555">лише для порівняння</text>
+</svg>

@@ -102,3 +102,22 @@ label.sw input{width:22px;height:22px}
 .leaflet-control-attribution{font-size:10px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 :focus-visible{outline:3px solid var(--honey);outline-offset:2px}
+
+/* --- доступність і тривога --- */
+.lang{flex:none;border:1px solid #6E5F50;background:transparent;color:#fff;border-radius:20px;padding:4px 9px;font:inherit;font-size:.75em;min-height:32px}
+.lang::before{content:"🌐 "}
+body.alerting::after{content:"";position:fixed;inset:0;border:5px solid #C62828;pointer-events:none;z-index:9999}
+body.contrast{--bg:#fff;--card:#fff;--ink:#000;--muted:#1a1a1a;--line:#000;--acc:#000;--acc2:#000;--tan:#FFE600}
+body.contrast .btn{border:2px solid #000}
+body.contrast .btn:not(.alt):not(.ghost){background:#000;color:#fff}
+body.contrast #top{background:#000}
+body.contrast .card,body.contrast .kcard{border:2px solid #000}
+body.contrast a{color:#0000EE;text-decoration:underline}
+.maptools{position:absolute;top:10px;left:10px;z-index:500;display:flex;gap:6px;flex-wrap:wrap}
+.maptools.static{position:static;margin:6px 0 10px}
+.maptools .chip{background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+.maptools .chip[aria-pressed=true]{background:var(--ink);color:#fff}
+.near{list-style:none;margin:0;padding:0}
+.near li{border-bottom:1px solid var(--line)}
+.row-btn{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;min-height:52px;padding:10px 4px;background:none;border:0;text-align:left;font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
