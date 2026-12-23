@@ -43,3 +43,10 @@ Settings → Pages → Deploy from a branch → `main` / `(root)` → Save.
 
 Знак білочки створено на основі іконки «squirrel» з набору [Lucide](https://lucide.dev) (ISC License).
 Leaflet (BSD-2), jsQR (Apache-2.0), MediaPipe/MobileNet (Apache-2.0). Мапа © OpenStreetMap contributors (ODbL).
+
+## Тести
+```bash
+npm test        # модульні тести (node --test): геометрія, фільтр GPS, дані, ключі табличок
+npm run e2e     # наскрізний тест у Chromium на екрані 360 px (потрібен playwright)
+```
+Протокол останнього прогону — `docs/TEST_REPORT.md`.

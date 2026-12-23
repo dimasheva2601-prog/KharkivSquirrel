@@ -10,7 +10,7 @@
    "type": "metro",
    "access": "сходи, ескалатор",
    "hint": "Вхід з майдану Конституції, біля Історичного музею",
-   "src": "Wikipedia: Maidan Konstytutsii (Kharkiv Metro)",
+   "source": "Wikipedia: Maidan Konstytutsii (Kharkiv Metro)",
    "checked": "2026-12-23"
   },
   {
@@ -21,7 +21,7 @@
    "type": "metro",
    "access": "сходи",
    "hint": "Перехід зі станції «Майдан Конституції»",
-   "src": "travel.sygic.com / Wikipedia",
+   "source": "travel.sygic.com / Wikipedia",
    "checked": "2026-12-23"
   },
   {
@@ -32,7 +32,7 @@
    "type": "metro",
    "access": "сходи",
    "hint": "Під майданом Свободи, вхід біля Каразінського університету",
-   "src": "Wikipedia: Universytet (Kharkiv Metro)",
+   "source": "Wikipedia: Universytet (Kharkiv Metro)",
    "checked": "2026-12-23"
   },
   {
@@ -43,7 +43,7 @@
    "type": "metro",
    "access": "сходи",
    "hint": "Майдан Свободи, ближче до вулиці Сумської",
-   "src": "Wikipedia: Derzhprom (Kharkiv Metro)",
+   "source": "Wikipedia: Derzhprom (Kharkiv Metro)",
    "checked": "2026-12-23"
   },
   {
@@ -54,7 +54,7 @@
    "type": "metro",
    "access": "сходи",
    "hint": "Вихід на вулицю Пушкінську",
-   "src": "Wikipedia: Arkhitektora Beketova (Kharkiv Metro)",
+   "source": "Wikipedia: Arkhitektora Beketova (Kharkiv Metro)",
    "checked": "2026-12-23"
   }
  ]
