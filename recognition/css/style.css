@@ -1,0 +1,56 @@
+:root { --bg: #10231b; --card: #1b3529; --text: #fff6e8; --muted: #a9c0b3; --accent: #ffa53b; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; min-height: 100dvh; background: var(--bg); color: var(--text); font: 16px/1.45 system-ui, sans-serif; }
+a { color: var(--accent); }
+button, input, select { font: inherit; }
+button { border: 0; border-radius: 999px; padding: .6em 1.1em; background: var(--card); color: var(--text); cursor: pointer; }
+button:disabled { opacity: .55; }
+button.primary { background: var(--accent); color: #2a1503; font-weight: 700; }
+.muted { color: var(--muted); font-size: .88rem; }
+.warn { background: #4a3a12; border-radius: 12px; padding: .6em .9em; font-size: .9rem; }
+.error { color: #ff9c8f; }
+
+.ar { overflow: hidden; }
+.ar #camera { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.screen { position: fixed; inset: 0; z-index: 5; overflow-y: auto; display: flex; flex-direction: column; align-items: center; text-align: center; gap: .4rem; padding: max(24px, env(safe-area-inset-top)) 20px 32px; background: var(--bg); }
+.screen > * { max-width: 440px; flex-shrink: 0; }
+.screen p { margin: .3em 0; }
+.hero { width: 170px; }
+.hero svg, .grid svg { width: 100%; display: block; }
+
+header { position: fixed; z-index: 3; top: max(12px, env(safe-area-inset-top)); left: 12px; right: 12px; display: flex; justify-content: space-between; }
+header button { background: #10231bd9; }
+footer { position: fixed; z-index: 3; left: 12px; right: 12px; bottom: max(14px, env(safe-area-inset-bottom)); background: #10231bd9; border-radius: 16px; padding: 12px 16px; text-align: center; }
+footer p { margin: 0 0 8px; }
+.list button { align-self: flex-start; margin-top: 6px; background: #ffffff1f; }
+.mapper fieldset { border: 0; padding: 0; margin: 0; }
+.mapper label.check { display: flex; align-items: center; gap: 8px; }
+.mapper label.check input { width: auto; }
+.bar { height: 6px; background: #ffffff2b; border-radius: 9px; overflow: hidden; }
+.bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .3s; }
+.reticle { position: fixed; left: 50%; top: 50%; width: min(72vw, 72vh); aspect-ratio: 1; translate: -50% -50%; border: 2px dashed #ffffff80; border-radius: 24px; pointer-events: none; }
+#hud:has(+ #encounter:not([hidden])) .reticle { display: none; }
+
+#squirrel { position: fixed; z-index: 2; left: 0; top: 0; width: 190px; padding: 0; background: none; border-radius: 0; filter: drop-shadow(0 14px 12px #0008); }
+#squirrel svg { width: 100%; display: block; transition: scale .6s, opacity .6s, rotate .6s; }
+#squirrel.caught svg { scale: .1; opacity: 0; rotate: 360deg; }
+#arrow { position: fixed; z-index: 3; top: 50%; left: 50%; translate: -50% -50%; margin: 0; padding: .6em 1.2em; border-radius: 999px; background: var(--accent); color: #2a1503; font-weight: 700; white-space: nowrap; }
+#nut { position: fixed; z-index: 4; left: -22px; top: -30px; font-size: 44px; pointer-events: none; }
+
+ul { list-style: none; padding: 0; width: 100%; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.grid li, .list li { background: var(--card); border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 3px; }
+.grid li.locked { opacity: .6; }
+.grid small, .list small { color: var(--muted); }
+.list { display: grid; gap: 10px; text-align: left; }
+
+/* картограф */
+.mapper { max-width: 520px; margin: 0 auto; padding: 16px 16px 48px; }
+.mapper video { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 18px; background: #000; }
+.mapper label { display: grid; gap: 4px; margin: 10px 0; font-size: .9rem; color: var(--muted); }
+.mapper input, .mapper select { width: 100%; min-width: 0; padding: .55em .7em; border-radius: 10px; border: 1px solid #ffffff33; background: var(--card); color: var(--text); }
+.row { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.row > label { flex: 1 1 120px; margin: 0; }
+.meter { font-variant-numeric: tabular-nums; background: var(--card); border-radius: 12px; padding: 10px 14px; }
+.mapper input[type=color] { height: 40px; padding: 3px; }

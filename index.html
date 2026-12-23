@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Харківська Білочка — гра-путівник спадщиною міста</title>
+<meta name="description" content="Безкоштовна гра-путівник Харковом: маршрути тротуарами, колекційні картки пам’яток, AR «раніше / зараз» і автоматичний режим «Укриття» під час тривоги.">
+<meta name="theme-color" content="#2B2118">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="img/logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <button id="alert" class="alert unknown" aria-live="polite"><span class="dot"></span><span id="alertText">Статус тривоги: невідомо</span></button>
+    <div class="brand"><img src="img/logo.svg" alt="" width="34" height="34"><b>Харківська Білочка</b><span id="lvl" class="lvl"></span></div>
+  </header>
+  <main id="view" tabindex="-1"></main>
+  <nav id="nav" aria-label="Розділи"></nav>
+</div>
+<div id="sheet" class="sheet" hidden><div class="sheet-in" role="dialog" aria-modal="true"><button class="x" aria-label="Закрити">×</button><div class="sheet-body"></div></div></div>
+<div id="toast" role="status"></div>
+<script src="vendor/leaflet/leaflet.js"></script>
+<script src="vendor/jsQR.js"></script>
+<script src="js/config.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

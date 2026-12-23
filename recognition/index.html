@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Розпізнавання · Білочки Харкова</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='85' font-size='85'>🌰</text></svg>">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="ar">
+  <video id="camera" playsinline muted autoplay></video>
+
+  <section id="intro" class="screen">
+    <div class="hero" id="intro-art"></div>
+    <h1>Розпізнавання місця</h1>
+    <p>Наведіть камеру на пам’ятку: застосунок упізнає місце за виглядом і без GPS.</p>
+    <p class="warn">Під час тривоги — в укриття. Не знімай військових та критичну інфраструктуру. Дивись під ноги.</p>
+    <button id="start" class="primary">Почати полювання</button>
+    <p id="error" class="error" role="alert"></p>
+    <p class="muted">Кадри обробляються на телефоні й нікуди не надсилаються.</p>
+    <a href="mapper.html">Навчити нове місце →</a><br><a href="../index.html">← До гри «Харківська Білочка»</a>
+  </section>
+
+  <div id="hud" hidden>
+    <header>
+      <button id="places-btn">📍 Місця</button>
+      <button id="album-btn">🐿️ <span id="count">0/0</span></button>
+    </header>
+    <div class="reticle"></div>
+    <footer><small id="gps" class="muted">Без GPS</small><p id="status-text" aria-live="polite">Готуюся…</p><div class="bar"><i id="progress"></i></div></footer>
+  </div>
+
+  <div id="encounter" hidden>
+    <button id="squirrel"></button>
+    <p id="arrow" hidden></p>
+    <div id="nut" hidden>🌰</div>
+  </div>
+
+  <section id="panel" class="screen" hidden>
+    <h2 id="panel-title"></h2>
+    <div id="panel-body"></div>
+    <button id="close" class="primary">Далі</button>
+  </section>
+
+  <noscript>Потрібен JavaScript.</noscript>
+  <script type="module">
+    import { squirrelSvg } from './js/squirrel.js';
+    document.querySelector('#intro-art').innerHTML = squirrelSvg();
+  </script>
+  <script type="module" src="js/game.js"></script>
+</body>
+</html>

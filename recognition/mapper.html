@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Білочки: картограф</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <main class="mapper">
+    <a href="index.html">← До гри</a>
+    <h1>Навчити місце</h1>
+    <video id="camera" playsinline muted autoplay></video>
+    <p class="meter" id="meter" style="white-space:pre-line">Завантажую розпізнавання…</p>
+    <div class="row">
+      <button id="shoot" class="primary" disabled>● Записати серію</button>
+      <button id="clear">Очистити кадри</button>
+    </div>
+    <p>Кадрів: <b id="samples">0</b>. Під час серії повільно міняй кут і відстань.</p>
+    <label>Або фото з галереї <input id="files" type="file" accept="image/*" multiple disabled></label>
+    <p id="message" role="status"></p>
+
+    <form id="form">
+      <label>Місце <select id="place"></select></label>
+      <p class="muted">«Фон» — кадри асфальту, неба, дерев, перехожих автівок, звичайних фасадів: так менше хибних спрацювань.</p>
+      <fieldset id="details">
+      <label>Назва <input id="name" autocomplete="off"></label>
+      <label>Підказка гравцю <input id="hint"></label>
+      <div class="row">
+        <label>Широта <input id="lat" inputmode="decimal"></label>
+        <label>Довгота <input id="lon" inputmode="decimal"></label>
+      </div>
+      <div class="row"><button type="button" id="here">📍 Я зараз тут</button></div>
+      <p class="muted">Координати необов’язкові: це лише підказка. Якщо сигнал дивний, впиши їх із мапи вручну.</p>
+      <div class="row">
+        <label>Радіус, м <input id="radius" type="number" min="20"></label>
+        <label>Поріг схожості <input id="threshold" type="number" min="0.3" max="0.95" step="0.01"></label>
+      </div>
+      <label>Ім’я білочки <input id="squirrel-name"></label>
+      <div class="row">
+        <label>Хутро <input id="fur" type="color"></label>
+        <label>Аксесуар (емодзі) <input id="item" maxlength="8"></label>
+      </div>
+      <label>Історія <input id="story"></label>
+      <label class="check"><input id="private" type="checkbox"> Домашній тест, не публікувати</label>
+      </fieldset>
+    </form>
+
+    <div class="row">
+      <button id="save" class="primary">Зберегти чернетку</button>
+      <button id="drop">Видалити чернетку</button>
+    </div>
+    <h2>Опублікувати</h2>
+    <div class="row">
+      <button id="dl-refs">⬇ Кадри місця (.json)</button>
+      <button id="dl-locations">⬇ locations.json</button>
+    </div>
+    <p class="muted">Перший файл поклади в <code>data/refs/</code>, другий — у <code>data/</code>, та зроби коміт.</p>
+  </main>
+  <script type="module" src="js/mapper.js"></script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+// Налаштування розгортання. Ключів і секретів тут НЕМАЄ і бути не може:
+// ключ API тривог зберігається лише в хмарній функції (див. worker/README.md).
+window.HB_CONFIG = {
+  // Адреса хмарної функції, що повертає {"status":"active"|"clear","updated":"ISO"}.
+  // Порожньо — застосунок чесно показує «невідомо».
+  ALERTS_URL: "",
+  ALERTS_REGION: "Харківська область",
+  POLL_SECONDS: 15,
+  // Пішохідні й автомобільні маршрути (OSRM на даних OpenStreetMap, сервери FOSSGIS).
+  ROUTER: {
+    foot: "https://routing.openstreetmap.de/routed-foot/route/v1/driving/",
+    car: "https://routing.openstreetmap.de/routed-car/route/v1/driving/"
+  },
+  TILES: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+  // Межі Харкова для фільтра GPS.
+  CITY_BOUNDS: { minLat: 49.87, maxLat: 50.13, minLon: 36.07, maxLon: 36.48 }
+};
