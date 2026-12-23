@@ -5,3 +5,4 @@ node_modules/
 .wrangler/
 tests/out/
 node_modules/
+package-lock.json
