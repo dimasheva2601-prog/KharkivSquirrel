@@ -61,5 +61,53 @@ export function memory(box, all, _p, done) {
   });
 }
 
-export function pick(p) { return [tap, chrono, quiz][Math.floor(Math.random() * 3)]; }
-export function calmList() { return [['Пам’ять', memory], ['Хронологія', chrono], ['Вікторина', quiz]]; }
+
+// 5. Реставратор: розчистити «стару листівку» від пилу пальцем або мишею.
+export function restore(box, all, p, done) {
+  p = p || all[Math.floor(Math.random() * all.length)];
+  box.append(el('p', { class: 'muted' }, 'Обережно розчистіть листівку — під пилом історія місця.'));
+  const wrap = el('div', { class: 'game', style: 'height:240px;background:#F5E4D2;display:grid;place-items:center;text-align:center;padding:16px' });
+  wrap.append(el('div', {}, el('b', { style: 'font-size:1.3em' }, p.name.replace(' (втрачений)', '')), el('p', {}, String(p.year)), el('p', { class: 'small' }, p.fact)));
+  const c = el('canvas', { 'aria-label': 'Пил на листівці: проведіть, щоб розчистити', role: 'img', style: 'position:absolute;inset:0;width:100%;height:100%;touch-action:none' });
+  wrap.append(c); box.append(wrap);
+  const fin = el('button', { class: 'btn ghost block', style: 'margin-top:8px' }, 'Розчистити все (для доступності)');
+  box.append(fin);
+  requestAnimationFrame(() => {
+    const W = c.width = wrap.clientWidth, H = c.height = wrap.clientHeight, x = c.getContext('2d', { willReadFrequently: true });
+    x.fillStyle = '#8D8378'; x.fillRect(0, 0, W, H);
+    x.fillStyle = 'rgba(255,255,255,.18)'; for (let i = 0; i < 220; i++) x.fillRect(Math.random() * W, Math.random() * H, 3, 3);
+    x.globalCompositeOperation = 'destination-out';
+    let won = false, n = 0;
+    const win = () => { if (won) return; won = true; c.remove(); fin.remove(); say(box, 'Листівку відновлено!', true); done(true); };
+    const clear = () => { const d = x.getImageData(0, 0, W, H).data; let t = 0; for (let i = 3; i < d.length; i += 64) if (d[i] < 20) t++; return t / (d.length / 64); };
+    const rub = e => { const r = c.getBoundingClientRect(); x.beginPath(); x.arc(e.clientX - r.left, e.clientY - r.top, 26, 0, Math.PI * 2); x.fill(); if (++n % 12 === 0 && clear() > 0.55) win(); };
+    c.addEventListener('pointermove', e => { if (e.buttons || e.pointerType === 'touch') rub(e); });
+    c.addEventListener('pointerdown', rub);
+    fin.onclick = win;
+    restore._test = { clear, rub, win };
+  });
+}
+
+// 6. Правда чи міф: три твердження про пам’ятки.
+export function truth(box, all, p, done) {
+  const pool = p ? [p, ...shuffle(all.filter(x => x !== p)).slice(0, 2)] : shuffle(all).slice(0, 3);
+  const qs = pool.map((x, i) => {
+    const real = i === 0 || Math.random() < 0.5, shift = [-30, 25, 40, -55][Math.floor(Math.random() * 4)];
+    return { real, text: `«${x.name.replace(' (втрачений)', '')}» завершили ${real ? x.year : x.year + shift} року.`, why: `Насправді — ${x.year} рік. ${x.short}` };
+  });
+  let k = 0; const host = el('div'); box.append(host);
+  const show = () => {
+    host.innerHTML = ''; const q = qs[k];
+    host.append(el('p', { class: 'muted' }, `Твердження ${k + 1} з ${qs.length}`), el('p', { style: 'font-size:1.1em' }, q.text));
+    const row = el('div', { class: 'row' });
+    for (const [lab, val] of [['Правда', true], ['Міф', false]]) row.append(el('button', { class: 'btn ' + (val ? '' : 'alt'), onclick: () => {
+      if (val === q.real) { k++; if (k === qs.length) { host.innerHTML = ''; say(host, 'Усі відповіді правильні!', true); done(true); } else show(); }
+      else { say(host, `Не зовсім. ${q.why}`); }
+    } }, lab));
+    host.append(row);
+  };
+  show();
+}
+
+export function pick(p, _all, forced) { const g = [tap, chrono, quiz, restore, truth]; if (forced) return { tap, chrono, quiz, restore, truth, memory }[forced] || g[0]; return g[Math.floor(Math.random() * g.length)]; }
+export function calmList() { return [['Пам’ять', memory], ['Реставратор', restore], ['Правда чи міф', truth], ['Хронологія', chrono], ['Вікторина', quiz]]; }

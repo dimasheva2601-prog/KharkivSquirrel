@@ -3,6 +3,8 @@
 import { dist, bearing, fmtDist, compassWord, GpsFilter } from './geo.js';
 import { routeBetween } from './route.js';
 import * as Games from './games.js';
+import * as Plate from './plate.js';
+const { norm, plateKey } = Plate;
 import { startQr, startAr, stopCamera } from './camera.js';
 
 const CFG = window.HB_CONFIG;
@@ -28,10 +30,12 @@ const ACH = [
   ['all', '👑', 'Пам’ять міста', 'Зібрати всіх Хранителів'],
   ['heart', '❤️', 'Серце міста', 'Пройти маршрут «Серце міста»'],
   ['words', '📖', 'Слово', 'Пройти маршрут «Від Сумської до «Слова»»'],
+  ['centre', '🏛️', 'Центр', 'Пройти маршрут «Прогулянка центром»'],
+  ['park', '🐿️', 'Скляна білочка', 'Дійти маршрутом до Центрального парку'],
   ['qr', '🔳', 'Сканер', 'Підтвердити місце QR-кодом'],
   ['code', '🔤', 'Уважний', 'Підтвердити місце кодом з таблички'],
   ['gps', '📡', 'Чесний сигнал', 'Підтвердити місце через GPS'],
-  ['ar', '🕰️', 'Крізь час', 'Побачити втрачений собор у режимі «Раніше / зараз»'],
+  ['ar', '🕰️', 'Крізь час', 'Побачити втрачене місце в режимі «Раніше / зараз»'],
   ['intime', '⏱️', 'Вчасно', 'Дійти до укриття за 5 хвилин після тривоги'],
   ['calm', '🕊️', 'Спокій', 'Зіграти 3 мініігри під час тривоги'],
   ['audio', '🔊', 'Слухач', 'Прослухати аудіогід біля пам’ятки'],
@@ -219,14 +223,13 @@ async function verify(p, via) {
     b.append(el('p', { class: 'small muted' }, 'Камера також може впізнати місце за виглядом — розділ «Камера» → «Розпізнавання».'));
   });
 }
-const norm = s => (s || '').trim().toUpperCase().replace(/[’'`\s-]/g, '');
 
 function success(p, via) {
   S.anchor = { lat: p.lat, lon: p.lon, t: Date.now() };
   if (via === 'qr') award('qr'); if (via === 'code') award('code'); if (via === 'gps') award('gps');
   save();
   if (S.cards[p.id]) { toast(`${p.name}: Хранитель уже у вашій колекції`); return openPlace(p); }
-  const game = Games.pick(p, D.places);
+  const game = Games.pick(p, D.places, new URLSearchParams(location.search).get('game'));
   sheet(b => {
     b.append(el('h1', {}, `Упіймайте Хранителя: ${p.keeper}`));
     game(b, D.places, p, ok => {
@@ -256,7 +259,7 @@ function openShelter(focusId) {
     if (pos && list[0].br != null) { b.append(cmp, el('p', { class: 'small muted', style: 'text-align:center' }, `Найближче: ${list[0].s.name} — ${fmtDist(list[0].d)} на ${compassWord(list[0].br)}`)); followCompass(arrow, list[0].br); }
     for (const { s, d } of list) {
       b.append(el('div', { class: 'card' }, el('b', {}, s.name), el('p', { class: 'small' }, s.hint, d != null ? ` · ${fmtDist(d)}` : ''),
-        el('p', { class: 'src' }, `Джерело: ${s.src} · перевірено ${s.checked}`),
+        el('p', { class: 'src' }, `Джерело: ${s.source} · перевірено ${s.checked}`),
         el('div', { class: 'row' }, el('button', { class: 'btn', onclick: () => showWay(s, true) }, 'Маршрут'),
           alertOn() ? el('button', { class: 'btn alt', onclick: () => inShelter() }, 'Я в укритті') : null)));
     }
@@ -321,12 +324,33 @@ function cameraMode(mode, placeId) {
   } else if (mode === 'ar') {
     const lost = D.places.filter(p => p.ar);
     const p = byId(placeId) || lost[0];
-    box.append(el('p', { class: 'muted small' }, `Станьте на ${p.name.replace(' (втрачений)', '')} і суміщайте силует із площею. Повзунок змінює прозорість.`));
-    const cam = el('div', { class: 'cam' }), ov = el('img', { class: 'ov', src: p.ar, alt: `Силует: ${p.name}` });
-    const rng = el('input', { type: 'range', min: 0, max: 100, value: 70, 'aria-label': 'Прозорість силуету', oninput: e => ov.style.opacity = e.target.value / 100 });
-    box.append(cam, rng, el('p', { class: 'small muted' }, 'Темно чи немає світла? Режим працює й на фото площі з галереї: натисніть кнопку нижче.'));
+    const pick = el('div', { class: 'chips', style: 'margin:8px 0' });
+    for (const x of lost) pick.append(el('button', { class: 'chip', 'aria-pressed': String(x === p), onclick: () => cameraMode('ar', x.id) }, x.name.replace(' (втрачений)', '')));
+    box.append(pick);
+    const pos = here();
+    box.append(el('p', { class: 'muted small' }, `Станьте біля місця «${p.name.replace(' (втрачений)', '')}»${pos ? ` (до нього ${fmtDist(dist(pos, p))})` : ''}. Перетягніть накладку пальцем, двома пальцями змініть розмір, повзунок — прозорість.`));
+    const cam = el('div', { class: 'cam' }), ov = el('img', { class: 'ov', src: p.ar, alt: `AR-накладка: ${p.name}`, draggable: 'false' });
+    const rng = el('input', { type: 'range', min: 0, max: 100, value: 75, 'aria-label': 'Прозорість накладки', oninput: e => ov.style.opacity = e.target.value / 100 });
+    const reset = el('button', { class: 'btn ghost', onclick: () => { T.x = 0; T.y = 0; T.s = 1; paint(); } }, 'Скинути положення');
+    box.append(cam, rng, el('div', { class: 'row', style: 'margin:6px 0' }, reset));
+    box.append(el('p', { class: 'small muted' }, 'Темно чи немає світла? Режим працює й на фото місця з галереї.'));
     const file = el('input', { type: 'file', accept: 'image/*', hidden: true, onchange: e => { const f = e.target.files[0]; if (!f) return; stopCamera(); const img = el('img', { src: URL.createObjectURL(f), style: 'width:100%;height:100%;object-fit:cover' }); cam.innerHTML = ''; cam.append(img, ov); } });
     box.append(el('button', { class: 'btn alt block', onclick: () => file.click() }, 'Обрати фото'), file);
+    // Жести: перетягування одним пальцем, масштаб двома (pointer events).
+    const T = { x: 0, y: 0, s: 1 }, pts = new Map(); let start = null;
+    const paint = () => { ov.style.transform = `translate(${T.x}px, ${T.y}px) scale(${T.s})`; };
+    ov.style.pointerEvents = 'auto'; ov.style.touchAction = 'none';
+    ov.addEventListener('pointerdown', e => { ov.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); start = { ...T, pts: new Map(pts) }; });
+    ov.addEventListener('pointermove', e => {
+      if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      const a = [...pts.values()], b = [...start.pts.values()];
+      if (a.length === 1 && b.length === 1) { T.x = start.x + a[0].x - b[0].x; T.y = start.y + a[0].y - b[0].y; }
+      else if (a.length >= 2 && b.length >= 2) { const d1 = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y), d0 = Math.hypot(b[0].x - b[1].x, b[0].y - b[1].y) || 1; T.s = Math.min(3, Math.max(0.4, start.s * d1 / d0)); }
+      paint();
+    });
+    const up = e => { pts.delete(e.pointerId); start = { ...T, pts: new Map(pts) }; };
+    ov.addEventListener('pointerup', up); ov.addEventListener('pointercancel', up);
+    ov.addEventListener('wheel', e => { e.preventDefault(); T.s = Math.min(3, Math.max(0.4, T.s * (e.deltaY < 0 ? 1.08 : 0.93))); paint(); }, { passive: false });
     startAr(cam, ov, () => award('ar'), err => box.append(el('p', { class: 'paused' }, err)));
   } else {
     box.append(el('div', { class: 'card' }, el('b', {}, 'Розпізнавання місця за виглядом'),
@@ -336,14 +360,7 @@ function cameraMode(mode, placeId) {
   }
 }
 // QR-табличка: https://…/#p=<id>&k=<6 символів SHA-256(id:код)>
-async function plateKey(p) { const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${p.id}:${norm(p.code)}`)); return [...new Uint8Array(h)].slice(0, 3).map(x => x.toString(16).padStart(2, '0')).join(''); }
-async function parsePlate(text) {
-  try {
-    const u = new URL(text, location.href); const q = new URLSearchParams(u.hash.slice(1));
-    const p = byId(q.get('p')); if (!p) return null;
-    return (await plateKey(p)) === q.get('k') ? p : null;
-  } catch { return null; }
-}
+const parsePlate = text => Plate.parsePlate(text, D.places, location.href);
 
 // ---------- колекція ----------
 function renderCards() {
@@ -367,6 +384,7 @@ function renderMe() {
     el('p', { class: 'small muted' }, L.next ? `${S.xp} XP · до рівня «${L.next[1]}» — ${L.next[0] - S.xp} XP` : `${S.xp} XP · найвищий рівень`));
   w.append(el('h2', {}, 'Досягнення'), el('div', { class: 'ach' }, ACH.map(([id, ic, name, desc]) => el('div', { class: S.ach[id] ? '' : 'off', title: desc }, el('b', {}, ic), name))));
   const sw = (key, label, after) => el('label', { class: 'sw' }, label, el('input', { type: 'checkbox', checked: !!S.settings[key], onchange: e => { S.settings[key] = e.target.checked; save(); hdr(); after && after(); } }));
+  w.append(el('h2', {}, 'Ігротека'), el('div', { class: 'chips' }, Games.calmList().map(([name, fn]) => el('button', { class: 'chip', onclick: () => { const bx = el('div'); sheet(bb => { bb.append(el('h1', {}, name), bx); fn(bx, D.places, null, () => {}); }); } }, name))));
   w.append(el('h2', {}, 'Налаштування'), el('div', { class: 'card' },
     sw('big', 'Великий шрифт'), sw('calm', 'Менше анімацій'),
     sw('drill', 'Навчальна тривога (тренування)', () => pollAlerts())));

@@ -1,8 +1,8 @@
 // Офлайн-режим: оболонка й дані — у кеші під час першого відкриття,
 // плитки мапи й маршрути — у міру перегляду (щоб працювали в укритті без зв’язку).
-const V = 'hb-v1';
-const SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/geo.js', 'js/route.js', 'js/games.js', 'js/camera.js', 'js/config.js',
-  'data/places.json', 'data/routes.json', 'data/shelters.json', 'img/logo.svg', 'img/lockup.svg', 'img/nik-silhouette.svg',
+const V = 'hb-v2';
+const SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/geo.js', 'js/route.js', 'js/games.js', 'js/camera.js', 'js/plate.js', 'js/config.js',
+  'data/places.json', 'data/routes.json', 'data/shelters.json', 'img/logo.svg', 'img/lockup.svg', 'img/nik-silhouette.svg', 'img/slovo-names.svg',
   'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css', 'vendor/jsQR.js', 'manifest.webmanifest', 'icons/icon-192.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== V).map(x => caches.delete(x)))).then(() => self.clients.claim())));
