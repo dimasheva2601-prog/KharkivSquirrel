@@ -24,6 +24,8 @@ async function mk(state, setup) {
   await ctx.route(/tile\.openstreetmap|routing\.openstreetmap|basemaps\.cartocdn|google\.com|wikipedia/, r => r.abort());
   if (setup) await setup(ctx);
   if (state !== undefined) await ctx.addInitScript(s => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('hb.state.v1', s); sessionStorage.setItem('seeded', 1); } }, typeof state === 'string' ? state : JSON.stringify(state));
+  // Стежимо за всіма звуками, і створеними через new Audio() (їх немає в DOM).
+  await ctx.addInitScript(() => { const A = window.Audio; window.__auds = []; window.Audio = function (src) { const a = new A(src); window.__auds.push(a); return a; }; });
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
   const media = []; p.on('request', r => { if (r.url().includes('/audio/')) media.push(r.url().replace(U, '')); });
   return { ctx, p, errs, media };
@@ -49,7 +51,10 @@ await check('Аудіогід: MP3 від нейромережі грає, па�
   await p.click('.player summary'); assert(/Держпрому/.test(await p.textContent('.player details p')), 'немає тексту');
   assert((await st(p)).ach.audio, 'немає досягнення «Слухач»');
   await close(p); await p.waitForTimeout(300);
-  assert(await p.evaluate(() => [...document.querySelectorAll('audio')].every(a => a.paused)), 'аудіо грає після закриття картки');
+  assert(await p.evaluate(() => window.__auds.length > 0 && window.__auds.every(a => a.paused)), 'аудіо грає після закриття картки хрестиком');
+  // те саме для тапу поза вікном і Escape
+  await openDerzh(p); await p.click('.player .btn'); await p.waitForTimeout(900); await p.keyboard.press('Escape'); await p.waitForTimeout(200);
+  assert(await p.evaluate(() => window.__auds.every(a => a.paused)), 'аудіо грає після Escape');
   await p.screenshot({ path: OUT + 'a1_player.png' }); assert(!errs.length, errs.join('|')); await ctx.close();
 });
 await check('Англійська: аудіогід англійським голосом (audio/en)', async () => {
@@ -101,6 +106,31 @@ await check('Підказки: одна на кожній вкладці при 
   await p.click('nav button:nth-child(5)'); await p.waitForTimeout(250); assert(!(await p.$('.tip')), 'підказка повернулась');
   await p.click('nav button:nth-child(4)'); await p.waitForTimeout(250); assert(await p.$('.tip'), 'інші підказки зникли теж');
   await p.screenshot({ path: OUT + 'a3_tip.png' }); await ctx.close();
+});
+await check('Клавіатура: вікно отримує фокус, Tab не виходить за його межі, Escape закриває й повертає фокус', async () => {
+  const { ctx, p } = await mk({ cards: { derzh: { t: T0, via: 'qr' } }, ach: {}, settings: {}, tips: NOTIPS });
+  await p.goto(U); await p.waitForTimeout(800); await close(p);
+  await p.click('nav button:nth-child(4)'); await p.focus('.kcard >> nth=6'); await p.keyboard.press('Enter'); await p.waitForTimeout(300);
+  assert(await p.evaluate(() => document.querySelector('#sheet').contains(document.activeElement)), 'фокус не у вікні');
+  for (let i = 0; i < 25; i++) await p.keyboard.press('Tab');
+  assert(await p.evaluate(() => document.querySelector('#sheet').contains(document.activeElement)), 'фокус вийшов за межі вікна');
+  assert(await p.evaluate(() => document.querySelector('.sheet-in').getAttribute('aria-label')) === 'Держпром', 'вікно без назви');
+  await p.keyboard.press('Escape'); await p.waitForTimeout(200);
+  assert(await p.$eval('#sheet', s => s.hidden), 'Escape не закрив');
+  assert(await p.evaluate(() => document.activeElement.classList.contains('kcard')), 'фокус не повернувся на картку');
+  const outline = await p.evaluate(() => getComputedStyle(document.activeElement).outlineStyle); assert(outline !== 'none', 'немає видимого фокуса');
+  await ctx.close();
+});
+await check('Зони натискання ≥ 44×44 на всіх вкладках і в картці (крім посилань атрибуції мапи)', async () => {
+  const { ctx, p } = await mk({ cards: { derzh: { t: T0, via: 'qr' } }, ach: {}, route: { id: 'centre', t: 1 }, settings: {}, tips: NOTIPS });
+  await p.goto(U); await p.waitForTimeout(900); await close(p);
+  // Перемикач у налаштуваннях натискають усім рядком-підписом (label.sw), тож міряємо рядок, а не галочку.
+  const small = () => p.$$eval('button, a, input:not([type=file]), summary, label.sw, .leaflet-marker-icon.leaflet-interactive', a => a.filter(e => { const r = e.getBoundingClientRect(); return r.width && r.height && !e.closest('.leaflet-control-attribution') && !(e.tagName === 'INPUT' && e.closest('label.sw')) && (r.width < 44 || r.height < 44); })
+    .map(e => `${e.tagName.toLowerCase()}.${e.className} «${(e.textContent || e.getAttribute('aria-label') || '').trim().slice(0, 16)}» ${Math.round(e.getBoundingClientRect().width)}×${Math.round(e.getBoundingClientRect().height)}`));
+  const bad = [];
+  for (const n of [1, 2, 3, 4, 5]) { await p.click(`nav button:nth-child(${n})`); await p.waitForTimeout(400); bad.push(...await small()); }
+  await p.click('nav button:nth-child(4)'); await p.click('.kcard >> nth=6'); await p.waitForTimeout(300); bad.push(...await small());
+  assert(!bad.length, [...new Set(bad)].join(' | ')); await ctx.close();
 });
 await check('Непередбачена помилка: зрозуміле повідомлення, гра працює далі', async () => {
   const { ctx, p } = await mk({ cards: {}, ach: {}, settings: {}, tips: NOTIPS });
