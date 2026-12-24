@@ -13,7 +13,9 @@
     "shev"
    ],
    "minutes": 50,
-   "desc": "Від дзвіниці на Університетській гірці через майдан Конституції до саду Шевченка."
+   "desc": "Від дзвіниці на Університетській гірці через майдан Конституції до саду Шевченка.",
+   "name_en": "City centre walk",
+   "desc_en": "From the bell tower on University Hill across Constitution Square to Shevchenko Garden."
   },
   {
    "id": "heart",
@@ -27,7 +29,9 @@
     "zerk"
    ],
    "minutes": 40,
-   "desc": "Від смугастого собору над Лопанню до Дзеркального струменя: найдавніша частина Харкова."
+   "desc": "Від смугастого собору над Лопанню до Дзеркального струменя: найдавніша частина Харкова.",
+   "name_en": "Heart of the city",
+   "desc_en": "From the striped cathedral above the Lopan to the Mirror Stream: the oldest part of Kharkiv."
   },
   {
    "id": "words",
@@ -40,7 +44,9 @@
     "slovo"
    ],
    "minutes": 45,
-   "desc": "Сад Шевченка, Держпром і дім «Розстріляного відродження»."
+   "desc": "Сад Шевченка, Держпром і дім «Розстріляного відродження».",
+   "name_en": "From Sumska to Slovo",
+   "desc_en": "Shevchenko Garden, Derzhprom and the home of the Executed Renaissance."
   },
   {
    "id": "park",
@@ -53,7 +59,9 @@
     "park"
    ],
    "minutes": 60,
-   "desc": "Сад Шевченка, Держпром, «Слово» — і скляна білочка біля входу до парку."
+   "desc": "Сад Шевченка, Держпром, «Слово» — і скляна білочка біля входу до парку.",
+   "name_en": "To Central Park",
+   "desc_en": "Shevchenko Garden, Derzhprom, Slovo and the glass squirrel at the park entrance."
   },
   {
    "id": "car",
@@ -66,7 +74,9 @@
     "slovo"
    ],
    "minutes": 20,
-   "desc": "Для батьків за кермом: зупинки біля пам’яток, пасажири грають."
+   "desc": "Для батьків за кермом: зупинки біля пам’яток, пасажири грають.",
+   "name_en": "Big loop (by car)",
+   "desc_en": "For parents at the wheel: stops near the landmarks while passengers play."
   }
  ]
 }

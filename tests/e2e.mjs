@@ -22,7 +22,7 @@ const assert = (c, m) => { if (!c) throw new Error(m); };
 const b = await pw.chromium.launch({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
 const ctx = await b.newContext({ viewport: { width: 360, height: 780 }, deviceScaleFactor: 2, locale: 'uk-UA', permissions: ['camera'] });
 // Зовнішні тайли й маршрутизатор у тесті недоступні — блокуємо, щоб перевірити запасний режим.
-await ctx.route(/tile\.openstreetmap|routing\.openstreetmap/, r => r.abort());
+await ctx.route(/tile\.openstreetmap|routing\.openstreetmap|basemaps\.cartocdn/, r => r.abort());
 ctx.setDefaultTimeout(5000);
 const p = await ctx.newPage();
 p.on('pageerror', e => errs.push('PAGEERR ' + e.message));

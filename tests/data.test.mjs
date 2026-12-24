@@ -18,6 +18,10 @@ test('кожна пам’ятка має унікальний id, джерел�
     assert.ok(p.rarity >= 1 && p.rarity <= 5, `${p.id}: рідкість`);
   }
 });
+test('кожна пам’ятка і маршрут мають англійські тексти', () => {
+  for (const p of places) for (const k of ['name', 'short', 'text', 'fact', 'keeper']) assert.ok(p[k + '_en'] && p[k + '_en'].length > 2, `${p.id}: немає ${k}_en`);
+  for (const r of routes) assert.ok(r.name_en && r.desc_en, `${r.id}: немає EN`);
+});
 test('коди табличок не повторюються', () => {
   const c = places.map(p => p.code); assert.equal(new Set(c).size, c.length);
 });

@@ -12,6 +12,8 @@ window.HB_CONFIG = {
     car: "https://routing.openstreetmap.de/routed-car/route/v1/driving/"
   },
   TILES: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+  // Запасні тайли (CARTO Voyager на даних OSM), якщо основний сервер недоступний.
+  TILES_FALLBACK: "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png",
   // Межі Харкова для фільтра GPS.
   CITY_BOUNDS: { minLat: 49.87, maxLat: 50.13, minLon: 36.07, maxLon: 36.48 }
 };

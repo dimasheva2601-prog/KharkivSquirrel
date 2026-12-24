@@ -16,7 +16,11 @@
    "text": "Собор будували з 1888 до 1901 року за проєктом харківського архітектора Михайла Ловцова. Червона цегла з білими смугами робить його впізнаваним з будь-якого боку центру. Колись іконостас виготовили з каррарського мармуру, а сьогодні це головний православний храм міста.",
    "fact": "Дзвіниця заввишки близько 80 метрів довго була однією з найвищих споруд Харкова.",
    "code": "СМУГИ",
-   "source": "Вікіпедія: Благовіщенський собор (Харків)"
+   "source": "Вікіпедія: Благовіщенський собор (Харків)",
+   "keeper_en": "Stripy",
+   "short_en": "A striped cathedral above the Lopan River with a bell tower of about 80 metres.",
+   "text_en": "The cathedral was built from 1888 to 1901 to a design by the Kharkiv architect Mykhailo Lovtsov. Red brick with white stripes makes it recognisable from anywhere in the centre. Its iconostasis was once made of Carrara marble, and today it is the city's main Orthodox church.",
+   "fact_en": "The bell tower, about 80 metres tall, was long one of the tallest structures in Kharkiv."
   },
   {
    "id": "pokr",
@@ -32,7 +36,11 @@
    "text": "Собор звели наприкінці XVII століття на території колишньої фортеці. Три верхи, поставлені в ряд, типові для дерев’яних храмів Слобожанщини, але тут їх повторили в камені. Поруч — Покровський монастир, з якого починалась історична частина міста.",
    "fact": "Собор старший за Санкт-Петербург: його завершили 1689 року.",
    "code": "БАРОКО",
-   "source": "Енциклопедія Сучасної України; Вікіпедія: Покровський собор (Харків)"
+   "source": "Енциклопедія Сучасної України; Вікіпедія: Покровський собор (Харків)",
+   "keeper_en": "Baroque Squirrel",
+   "short_en": "The oldest stone building in Kharkiv, in the Ukrainian Baroque style.",
+   "text_en": "The cathedral was built at the end of the 17th century on the site of the former fortress. Its three domes in a row are typical of the wooden churches of Slobozhanshchyna, but here they were repeated in stone. Next to it stands the Intercession Monastery, where the historic part of the city began.",
+   "fact_en": "The cathedral is older than St Petersburg: it was completed in 1689."
   },
   {
    "id": "usp",
@@ -48,7 +56,11 @@
    "text": "Класицистичну дзвіницю спорудили в 1821–1844 роках на честь перемоги над Наполеоном. Майже два століття вона залишалась найвищою спорудою міста. У самому соборі нині працює зал органної та камерної музики.",
    "fact": "Шпиль дзвіниці видно з багатьох районів міста: майже 200 років вона була харківським орієнтиром.",
    "code": "ГІРКА",
-   "source": "Вікіпедія: Успенський собор (Харків)"
+   "source": "Вікіпедія: Успенський собор (Харків)",
+   "keeper_en": "Bell Ringer",
+   "short_en": "A bell tower over 89 metres tall on University Hill.",
+   "text_en": "The classicist bell tower was built in 1821–1844 to mark the victory over Napoleon. For almost two centuries it remained the tallest structure in the city. The cathedral itself now houses a hall of organ and chamber music.",
+   "fact_en": "The spire can be seen from many districts: for almost 200 years it was Kharkiv's landmark."
   },
   {
    "id": "nik",
@@ -66,7 +78,11 @@
    "fact": "Наведіть камеру на майдан Конституції в режимі «Раніше / зараз», щоб побачити силует собору на його місці.",
    "ar": "img/nik-silhouette.svg",
    "code": "КУПОЛ",
-   "source": "Телеграф: «Яким був Харків, поки ці будинки не знищили» (2025); travelua.com.ua: майдан Конституції"
+   "source": "Телеграф: «Яким був Харків, поки ці будинки не знищили» (2025); travelua.com.ua: майдан Конституції",
+   "keeper_en": "Keeper of St Nicholas",
+   "short_en": "A cathedral that is gone: demolished in 1930. An AR overlay “brings it back”.",
+   "text_en": "The Neo-Byzantine cathedral was consecrated in 1896 on what was then Mykolaivska Square, today's Constitution Square. In 1930 the Soviet authorities demolished it, citing the needs of tram traffic. The Nikolsky shopping centre nearby still recalls the name of the church.",
+   "fact_en": "Point the camera at Constitution Square in “Then / Now” mode to see the cathedral's silhouette in its place."
   },
   {
    "id": "zerk",
@@ -82,7 +98,11 @@
    "text": "Фонтан-альтанку збудували 1947 року за проєктом архітектора Володимира Коржа. Після реконструкції 2007 року в ньому з’явилися понад сотня форсунок, туман і підсвічування. Схожі альтанки є символами й інших міст Лівобережжя — Сум і Полтави.",
    "fact": "Харківська кондитерська фабрика з 1980-х випускає цукерки «Дзеркальний струмінь».",
    "code": "СТРУМІНЬ",
-   "source": "Вікіпедія: Дзеркальний струмінь"
+   "source": "Вікіпедія: Дзеркальний струмінь",
+   "keeper_en": "Streamlet",
+   "short_en": "A fountain pavilion opposite the Opera House, a symbol of Kharkiv.",
+   "text_en": "The fountain pavilion was built in 1947 to a design by the architect Volodymyr Korzh. After the 2007 reconstruction it gained more than a hundred nozzles, mist and lighting. Similar pavilions are symbols of other Left-Bank cities too, Sumy and Poltava.",
+   "fact_en": "Since the 1980s the Kharkiv confectionery factory has made “Mirror Stream” sweets."
   },
   {
    "id": "shev",
@@ -98,7 +118,11 @@
    "text": "Пам’ятник відкрили 1935 року; його автори — скульптор Матвій Манізер та архітектор Йосип Лангбард. Навколо постаті поета спіраллю розміщено 16 фігур героїв його творів. Після 2022 року харків’яни та волонтери обкладали пам’ятник мішками з піском, щоб уберегти від обстрілів.",
    "fact": "Сад, де стоїть пам’ятник, заклали 1804 року разом із Харківським університетом.",
    "code": "КОБЗАР",
-   "source": "Суспільне Харків (2022); Вікна-новини: сад Шевченка"
+   "source": "Суспільне Харків (2022); Вікна-новини: сад Шевченка",
+   "keeper_en": "Little Kobzar",
+   "short_en": "One of the finest monuments to Shevchenko in the world: 16 figures around the poet.",
+   "text_en": "The monument was unveiled in 1935; its authors were the sculptor Matvii Manizer and the architect Yosyp Langbard. Sixteen figures of characters from his works spiral around the poet. After 2022, Kharkiv residents and volunteers covered the monument with sandbags to protect it from shelling.",
+   "fact_en": "The garden where the monument stands was laid out in 1804 together with Kharkiv University."
   },
   {
    "id": "derzh",
@@ -114,7 +138,11 @@
    "text": "Будинок державної промисловості звели в 1925–1928 роках за проєктом Сергія Серафимова, Самуїла Кравця та Марка Фельгера. Висота даху — 63 метри, з антеною — 108. Будівлю з монолітного залізобетону споруджували без великої техніки, вручну.",
    "fact": "З 2021 року на даху Держпрому працює оглядовий майданчик.",
    "code": "КОНСТРУКТ",
-   "source": "Wikipedia: Derzhprom; Радіо Свобода (2021)"
+   "source": "Wikipedia: Derzhprom; Радіо Свобода (2021)",
+   "keeper_en": "Constructivist",
+   "short_en": "The first Soviet skyscraper, a masterpiece of Constructivism on Freedom Square.",
+   "text_en": "The House of State Industry was built in 1925–1928 to a design by Serhii Serafymov, Samuil Kravets and Mark Felger. The roof is 63 metres high, 108 with the antenna. The monolithic reinforced-concrete building was raised by hand, without heavy machinery.",
+   "fact_en": "Since 2021 there has been an observation deck on the roof of Derzhprom."
   },
   {
    "id": "slovo",
@@ -131,7 +159,11 @@
    "fact": "7 березня 2022 року будинок пошкодив російський обстріл.",
    "code": "СЛОВО",
    "source": "Суспільне Харків; Wikipedia: Slovo Building",
-   "ar": "img/slovo-names.svg"
+   "ar": "img/slovo-names.svg",
+   "keeper_en": "Keeper of the Word",
+   "short_en": "The home of the “Executed Renaissance” writers, shaped like the letter “С”.",
+   "text_en": "The building at 9 Kultury Street was built in the late 1920s for a writers' cooperative to a design by Mykhailo Dashkevych. Mykola Khvylovy, Ostap Vyshnia, Pavlo Tychyna, Volodymyr Sosiura and Les Kurbas lived here. In 1933–1938 many residents were repressed; they are called the generation of the “Executed Renaissance”.",
+   "fact_en": "On 7 March 2022 the building was damaged by Russian shelling."
   },
   {
    "id": "prac",
@@ -147,7 +179,11 @@
    "text": "Будинок звели в 1914–1916 роках за проєктом архітектора Іполита Претро як прибутковий дім страхового товариства «Россія». Назву «Палац праці» він отримав у роки, коли Харків був столицею: тут працювали Наркомат праці та Всеукраїнська рада профспілок. 2 березня 2022 року російська ракета серйозно пошкодила дах і верхні поверхи.",
    "fact": "Будинок має три внутрішні двори, а його головна адреса — майдан Конституції, 1.",
    "code": "ПРЕТРО",
-   "source": "travelua.com.ua: майдан Конституції; moniacs.kh.ua: Palace of Labor; maidan.org.ua (2023); координати: bankchart.com.ua (пл. Конституції, 1)"
+   "source": "travelua.com.ua: майдан Конституції; moniacs.kh.ua: Palace of Labor; maidan.org.ua (2023); координати: bankchart.com.ua (пл. Конституції, 1)",
+   "keeper_en": "Hard Worker",
+   "short_en": "A huge apartment building that fills a whole block next to Constitution Square.",
+   "text_en": "The building was erected in 1914–1916 to a design by the architect Ipolyt Pretro as a rental house of the Rossiya insurance company. It got the name “Palace of Labour” when Kharkiv was the capital: the People's Commissariat of Labour and the All-Ukrainian Council of Trade Unions worked here. On 2 March 2022 a Russian missile badly damaged the roof and upper floors.",
+   "fact_en": "The building has three inner courtyards, and its main address is 1 Constitution Square."
   },
   {
    "id": "teatr",
@@ -163,7 +199,11 @@
    "text": "Лесь Курбас заснував театр «Березіль» 1922 року, а 1926-го перевів його до Харкова. Після репресій 1935 року на основі трупи постав Харківський український драматичний театр імені Шевченка; його мала сцена й досі називається «Березіль». Курбас жив у будинку «Слово» — його Хранителька неподалік.",
    "fact": "30 березня — день заснування «Березоля»: у Харкові цей день вважають театральним святом.",
    "code": "БЕРЕЗІЛЬ",
-   "source": "Wikipedia: Kharkiv Ukrainian Drama Theatre; Redpost: «30 березня — день театру по-харківськи»"
+   "source": "Wikipedia: Kharkiv Ukrainian Drama Theatre; Redpost: «30 березня — день театру по-харківськи»",
+   "keeper_en": "Berezilka",
+   "short_en": "A theatre that grew out of Les Kurbas's legendary Berezil.",
+   "text_en": "Les Kurbas founded the Berezil theatre in 1922 and moved it to Kharkiv in 1926. After the repressions, in 1935 the Shevchenko Ukrainian Drama Theatre was formed from the troupe; its small stage is still called Berezil. Kurbas lived in the Slovo building, whose Keeper lives nearby.",
+   "fact_en": "30 March, the day Berezil was founded, is seen in Kharkiv as a theatre holiday."
   },
   {
    "id": "park",
@@ -179,7 +219,11 @@
    "text": "Парк заклали наприкінці XIX століття коштом і працею містян; офіційно його відкрили 1907 року. Колонаду біля входу з вулиці Сумської звели 1952 року й відновили 2006-го. Під час обстрілів 2022 року в парк влучило близько 70 ракет РСЗВ і дві ракети, пошкодивши атракціони, алеї й дерева.",
    "fact": "З 2011 року біля входу до парку стоїть скляна скульптура білочки — неофіційна родичка нашої Хранительки.",
    "code": "БІЛОЧКА",
-   "source": "Wikipedia: Central Park (Kharkiv); centralpark.kh.ua; travelsinua.com"
+   "source": "Wikipedia: Central Park (Kharkiv); centralpark.kh.ua; travelsinua.com",
+   "keeper_en": "Glass Squirrel",
+   "short_en": "The city's main park, and home of the glass squirrel by the entrance.",
+   "text_en": "The park was laid out at the end of the 19th century with the money and work of townspeople; it officially opened in 1907. The colonnade at the Sumska Street entrance was built in 1952 and restored in 2006. During the 2022 shelling, about 70 MLRS rockets and two missiles hit the park, damaging rides, alleys and trees.",
+   "fact_en": "Since 2011 a glass squirrel sculpture has stood at the park entrance, an unofficial relative of our Keeper."
   }
  ]
 }
