@@ -74,7 +74,11 @@ const level = () => { let r = LEVELS[0], next = null; for (let i = 0; i < LEVELS
 
 function toast(t, ms = 2600) { const b = $('#toast'); b.textContent = t; b.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => b.classList.remove('on'), ms); }
 function award(id) { if (S.ach[id]) return; S.ach[id] = Date.now(); save(); const a = ACH.find(x => x[0] === id); if (a) toast(`Досягнення: ${a[1]} ${a[2]}`); }
-function hdr() { const L = level(), lv = $('#lvl'); lv.replaceChildren(el('span', { class: 'nm' }, `${L.name} · `), `${S.xp} XP`); lv.title = `${L.name} · ${S.xp} XP`; document.body.classList.toggle('big', !!S.settings.big); document.body.classList.toggle('calm', !!S.settings.calm); document.body.classList.toggle('contrast', !!S.settings.contrast); document.documentElement.lang = S.settings.lang === 'en' ? 'en' : 'uk'; const g = $('#lang'); if (g) { const t = S.settings.lang === 'en' ? 'EN' : 'UA'; g.replaceChildren(ic('globe'), t); g.setAttribute('aria-label', `${t} — змінити мову інтерфейсу (Language)`); } }
+// Тема: 'auto' — як на телефоні (prefers-color-scheme), або вручну 'light' / 'dark'.
+const darkMq = matchMedia('(prefers-color-scheme: dark)');
+const isDark = () => (S.settings.theme || 'auto') === 'auto' ? darkMq.matches : S.settings.theme === 'dark';
+darkMq.addEventListener?.('change', () => { hdr(); if (cur === 'map') renderMap(); });
+function hdr() { const L = level(), lv = $('#lvl'); lv.replaceChildren(el('span', { class: 'nm' }, `${L.name} · `), `${S.xp} XP`); lv.title = `${L.name} · ${S.xp} XP`; document.body.classList.toggle('big', !!S.settings.big); document.body.classList.toggle('calm', !!S.settings.calm); document.body.classList.toggle('contrast', !!S.settings.contrast); document.body.classList.toggle('dark', isDark() && !S.settings.contrast); $('meta[name=theme-color]')?.setAttribute('content', isDark() ? '#17120E' : '#2B2118'); document.documentElement.lang = S.settings.lang === 'en' ? 'en' : 'uk'; const g = $('#lang'); if (g) { const t = S.settings.lang === 'en' ? 'EN' : 'UA'; g.replaceChildren(ic('globe'), t); g.setAttribute('aria-label', `${t} — змінити мову інтерфейсу (Language)`); } }
 
 // ---------- мова ----------
 // Інтерфейс поки українською; англійською — назви місць і основні підписи (наступний етап — тексти).
@@ -197,7 +201,7 @@ function renderMap() {
   mapState.map = m; mapState.me = null; mapState.layer = L.layerGroup().addTo(m);
   // Туман пам’яті: світла вуаль над містом із «вікнами» навколо зібраних Хранителів.
   const holes = Object.keys(S.cards).map(id => byId(id)).filter(Boolean).map(p => circleRing(p, 260));
-  L.polygon([[[50.2, 35.9], [50.2, 36.6], [49.8, 36.6], [49.8, 35.9]], ...holes], { stroke: false, fillColor: '#F5E4D2', fillOpacity: alertOn() ? 0.15 : 0.38, interactive: false }).addTo(m);
+  L.polygon([[[50.2, 35.9], [50.2, 36.6], [49.8, 36.6], [49.8, 35.9]], ...holes], { stroke: false, fillColor: isDark() ? '#17120E' : '#F5E4D2', fillOpacity: alertOn() ? 0.15 : isDark() ? 0.45 : 0.38, interactive: false }).addTo(m);
   for (const p of D.places) {
     const got = !!S.cards[p.id];
     // На активному маршруті кружечок показує номер зупинки — так немає двох маркерів в одній точці.
@@ -677,6 +681,8 @@ function renderMe() {
   const sw = (key, label, after) => el('label', { class: 'sw' }, label, el('input', { type: 'checkbox', checked: !!S.settings[key], onchange: e => { S.settings[key] = e.target.checked; save(); hdr(); after && after(); } }));
   w.append(el('h2', {}, 'Ігротека'), el('div', { class: 'chips' }, Games.calmList().map(([name, fn]) => el('button', { class: 'chip', onclick: () => { const bx = el('div'); sheet(bb => { bb.append(el('h1', {}, name), bx); fn(bx, D.places, null, ok => ok && event('game', Games.keyOf(fn))); }); } }, name))));
   w.append(el('h2', {}, 'Налаштування'), el('div', { class: 'card' },
+    el('div', { class: 'seg', role: 'radiogroup', 'aria-label': 'Тема оформлення' }, el('span', {}, 'Тема'),
+      ...[['auto', 'Як на телефоні'], ['light', 'Світла'], ['dark', 'Темна']].map(([v, t]) => el('button', { class: 'chip', role: 'radio', 'aria-checked': String((S.settings.theme || 'auto') === v), onclick: () => { S.settings.theme = v; save(); hdr(); go('me'); } }, t))),
     sw('big', 'Великий шрифт'), sw('calm', 'Менше анімацій'), sw('contrast', 'Висока контрастність'),
     sw('list', 'Список поруч замість мапи'), sw('shelters', 'Завжди показувати укриття на мапі'),
     sw('drill', 'Навчальна тривога (тренування)', () => pollAlerts())));
@@ -836,7 +842,13 @@ async function boot() {
   autoSync(800);
   addEventListener('online', () => S.settings.drivePending && autoSync(500));
   document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && autoSync(1500));
-  if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator && isSecureContext) {
+    // Нова версія: service worker одразу бере керування; пропонуємо оновити сторінку, не перериваючи прогулянку.
+    const hadCtrl = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadCtrl) $('#updbar').hidden = false; });
+    $('#updbar button').onclick = () => location.reload();
+    navigator.serviceWorker.register('sw.js').then(r => { setInterval(() => r.update().catch(() => {}), 30 * 60 * 1000); }).catch(() => {});
+  }
 }
 // ---------- інструкції: «Як грати», часті питання, підказки на вкладках ----------
 const HELP = [

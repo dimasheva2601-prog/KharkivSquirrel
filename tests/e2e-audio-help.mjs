@@ -17,10 +17,10 @@ const check = async (name, fn) => {
   catch (e) { results.push({ name, ok: false, err: String(e.message).slice(0, 400) }); console.log('✘', name, '—', String(e.message).split('\n')[0]); }
 };
 const assert = (c, m) => { if (!c) throw new Error(m); };
-const b = await pw.chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
+const b = await pw.chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
 const T0 = Date.now() - 86400000;
-async function mk(state, setup) {
-  const ctx = await b.newContext({ viewport: { width: 360, height: 780 }, locale: 'uk-UA' }); ctx.setDefaultTimeout(5000);
+async function mk(state, setup, opt = {}) {
+  const ctx = await b.newContext({ viewport: { width: 360, height: 780 }, locale: 'uk-UA', permissions: ['camera'], ...opt }); ctx.setDefaultTimeout(5000);
   await ctx.route(/tile\.openstreetmap|routing\.openstreetmap|basemaps\.cartocdn|google\.com|wikipedia/, r => r.abort());
   if (setup) await setup(ctx);
   if (state !== undefined) await ctx.addInitScript(s => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('hb.state.v1', s); sessionStorage.setItem('seeded', 1); } }, typeof state === 'string' ? state : JSON.stringify(state));
@@ -88,7 +88,7 @@ await check('«Як грати»: кнопка «?» у шапці, 7 крокі
   await p.click('#help'); await p.waitForTimeout(300);
   assert((await p.$$('.help li')).length === 7 && (await p.$$('.faq')).length === 6, 'не той вміст');
   await p.click('.faq >> nth=0 >> summary'); assert(await p.$eval('.faq', d => d.open), 'не розгорнулось');
-  await p.addScriptTag({ content: AXE });
+  await p.evaluate(AXE);   // через DevTools: CSP сторінки лишається ввімкненою
   const v = await p.evaluate(async () => (await axe.run('#sheet', { runOnly: ['wcag2a', 'wcag2aa'] })).violations.filter(x => ['serious', 'critical'].includes(x.impact)).map(x => x.id));
   assert(!v.length, 'axe: ' + v.join(',')); await p.screenshot({ path: OUT + 'a2_help.png' }); await ctx.close();
 });
@@ -151,6 +151,46 @@ await check('Зіпсоване збереження в браузері не л
   for (const n of [1, 2, 4, 5]) { await p.click(`nav button:nth-child(${n})`); await p.waitForTimeout(250); }
   const s = await st(p); assert(!Array.isArray(s.cards) && Array.isArray(s.days) && typeof s.xp === 'number', JSON.stringify(s).slice(0, 200));
   assert(!errs.length, errs.join('|')); await ctx.close();
+});
+
+const axeSerious = p => p.evaluate(async () => (await axe.run(document, { runOnly: ['wcag2a', 'wcag2aa'] })).violations.filter(x => ['serious', 'critical'].includes(x.impact)).map(x => `${x.id}: ${x.nodes.slice(0, 3).map(n => n.target.join(' ')).join(' ; ')}`));
+await check('Темна тема: вмикається за налаштуванням телефона, контраст без серйозних порушень на 5 екранах', async () => {
+  const { ctx, p } = await mk({ cards: { derzh: { t: T0, via: 'qr' } }, ach: { first: T0 }, settings: {}, tips: NOTIPS }, null, { colorScheme: 'dark' });
+  await p.goto(U); await p.waitForTimeout(800); await close(p);
+  assert(await p.evaluate(() => document.body.classList.contains('dark')), 'темна тема не ввімкнулась');
+  assert(await p.getAttribute('meta[name=theme-color]', 'content') === '#17120E', 'колір панелі браузера');
+  await p.evaluate(AXE);
+  const bad = [];
+  for (const n of [1, 2, 4, 5]) { await p.click(`nav button:nth-child(${n})`); await p.waitForTimeout(350); bad.push(...(await axeSerious(p)).map(x => n + ' ' + x)); if (n === 4) await p.screenshot({ path: OUT + 'a5_dark_cards.png' }); }
+  await p.click('nav button:nth-child(4)'); await p.click('.kcard >> nth=6'); await p.waitForTimeout(300); bad.push(...(await axeSerious(p)).map(x => 'картка ' + x));
+  await p.screenshot({ path: OUT + 'a6_dark_card.png' });
+  assert(!bad.length, bad.join(' | ')); await ctx.close();
+});
+await check('Тема вручну: «Світла» перекриває темну систему, вибір зберігається', async () => {
+  const { ctx, p } = await mk({ cards: {}, ach: {}, settings: {}, tips: NOTIPS }, null, { colorScheme: 'dark' });
+  await p.goto(U); await p.waitForTimeout(700); await close(p); await p.click('nav button:nth-child(5)');
+  await p.click('.seg button:has-text("Світла")'); await p.waitForTimeout(200);
+  assert(!(await p.evaluate(() => document.body.classList.contains('dark'))), 'не перемкнулось');
+  await p.reload(); await p.waitForTimeout(700); assert(!(await p.evaluate(() => document.body.classList.contains('dark'))), 'не збереглось');
+  await p.click('nav button:nth-child(5)'); await p.waitForTimeout(200);
+  assert(await p.getAttribute('.seg button:has-text("Світла")', 'aria-checked') === 'true', 'aria-checked'); await ctx.close();
+});
+await check('Нова версія: після оновлення service worker з’являється плашка «Оновити»', async () => {
+  const { ctx, p } = await mk({ cards: {}, ach: {}, settings: {}, tips: NOTIPS });
+  await p.goto(U); await p.waitForTimeout(800); await p.evaluate(async () => { await navigator.serviceWorker.ready; });
+  await p.reload(); await p.waitForTimeout(800); await close(p);
+  assert(await p.$eval('#updbar', e => e.hidden), 'плашка без оновлення');
+  await p.evaluate(() => navigator.serviceWorker.dispatchEvent(new Event('controllerchange'))); await p.waitForTimeout(200);
+  assert(!(await p.$eval('#updbar', e => e.hidden)), 'немає плашки оновлення'); await ctx.close();
+});
+await check('Швидкий старт: сканер jsQR (≈ 250 КБ) не вантажиться, доки не відкрито QR-камеру без BarcodeDetector', async () => {
+  const reqs = [];
+  const { ctx, p } = await mk({ cards: {}, ach: {}, settings: {}, tips: NOTIPS }, async ctx => { await ctx.addInitScript(() => { delete window.BarcodeDetector; }); });
+  p.on('request', r => { if (r.url().includes('jsQR')) reqs.push(r.url()); });
+  await p.goto(U); await p.waitForTimeout(900); await close(p);
+  assert(!(await p.evaluate(() => 'jsQR' in window)), 'jsQR завантажено одразу');
+  await p.click('nav button:nth-child(3)'); await p.waitForTimeout(1500);
+  assert(await p.evaluate(() => typeof window.jsQR === 'function'), 'jsQR не завантажився для сканера'); await ctx.close();
 });
 
 await b.close(); srv.kill();

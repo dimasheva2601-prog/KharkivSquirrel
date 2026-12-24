@@ -25,8 +25,9 @@ const ctx = await b.newContext({ viewport: { width: 360, height: 780 }, deviceSc
 await ctx.route(/tile\.openstreetmap|routing\.openstreetmap|basemaps\.cartocdn/, r => r.abort());
 ctx.setDefaultTimeout(5000);
 const p = await ctx.newPage();
+await p.addInitScript(() => { window.__csp = []; document.addEventListener('securitypolicyviolation', e => window.__csp.push(`${e.violatedDirective} ${e.blockedURI}`)); });
 p.on('pageerror', e => errs.push('PAGEERR ' + e.message));
-p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|ERR_FAILED|tile|routing/.test(m.text())) errs.push('CONSOLE ' + m.text()); });
+p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|ERR_FAILED|tile|routing|evil\.example/.test(m.text())) errs.push('CONSOLE ' + m.text()); });
 const shot = n => p.screenshot({ path: OUT + n + '.png' });
 const state = () => p.evaluate(() => JSON.parse(localStorage.getItem('hb.state.v1') || '{}'));
 const overflow = () => p.evaluate(() => document.scrollingElement.scrollWidth - innerWidth);
@@ -196,6 +197,16 @@ await check('QR-посилання: справжній ключ відкрива
   await p2.screenshot({ path: OUT + '09_qr_link.png' });
   assert(/Хранителя/.test(await p2.textContent('body')), 'справжній ключ не відкрив гру');
   await p2.close();
+});
+await check('Політика безпеки (CSP) нічого не блокує в роботі застосунку', async () => {
+  const v = await p.evaluate(() => window.__csp || []); assert(!v.length, v.join(' | '));
+  assert(await p.evaluate(() => !!document.querySelector('meta[http-equiv="Content-Security-Policy"]')), 'немає CSP');
+});
+await check('CSP блокує чужий скрипт (захист від підміни)', async () => {
+  const blocked = await p.evaluate(() => new Promise(ok => { const s = document.createElement('script'); s.src = 'https://evil.example/x.js'; s.onerror = () => ok(true); s.onload = () => ok(false); document.head.append(s); setTimeout(() => ok(true), 1500); }));
+  const v = await p.evaluate(() => window.__csp.filter(x => x.includes('evil.example')));
+  assert(blocked && v.length, 'чужий скрипт не заблоковано');
+  await p.evaluate(() => { window.__csp = window.__csp.filter(x => !x.includes('evil.example')); });
 });
 await check('Консоль без помилок JavaScript', async () => assert(errs.length === 0, errs.join(' | ')));
 
