@@ -146,3 +146,5 @@ body.contrast .ach div.off{background:#fff;color:#000}
 .cam.around .tag.empty{border-style:dashed;max-width:80%}
 .cam.around .hud{position:absolute;left:8px;bottom:8px;background:rgba(0,0,0,.6);color:#fff;border-radius:8px;padding:4px 8px;font-size:.8em}
 @media (max-width:400px){.lvl .nm{display:none}}
+.syncbar{position:fixed;left:10px;right:10px;bottom:150px;z-index:2500;background:#fff;border:2px solid var(--honey);border-radius:12px;padding:8px 10px;display:flex;align-items:center;justify-content:space-between;gap:8px;box-shadow:0 2px 10px rgba(0,0,0,.2);font-size:.9em}
+.syncbar[hidden]{display:none}

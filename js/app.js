@@ -67,6 +67,7 @@ function event(ev, x, via) {
   if (P.streak(S.days, today) >= 3) award('streak3');
   if (ev === 'catch') for (const st of D.sets) if (st.places.includes(x.id) && P.setDone(st, S.cards)) { msg = `Набір «${f(st, 'name')}» зібрано! +${st.bonus} XP`; award('set'); }
   save(); hdr(); if (msg) setTimeout(() => toast(msg, 3200), 1400);
+  if (ev === 'catch' || msg) autoSync();
 }
 const level = () => { let r = LEVELS[0], next = null; for (let i = 0; i < LEVELS.length; i++) if (S.xp >= LEVELS[i][0]) { r = LEVELS[i]; next = LEVELS[i + 1] || null; } return { name: r[1], from: r[0], next }; };
 
@@ -628,7 +629,7 @@ function applyImported(data) {
   const clean = P.sanitize(data, D.places, ACH.map(a => a[0]));
   const m = P.merge({ cards: S.cards, ach: S.ach, daily: S.daily, days: S.days }, clean);
   Object.assign(S, m); save(); hdr();
-  return Object.keys(clean.cards).length;
+  return Object.keys(clean.cards).filter(id => clean.cards[id]).length;
 }
 function saveCard() {
   const box = el('div', { class: 'card small' });
@@ -642,26 +643,42 @@ function saveCard() {
     el('button', { class: 'btn alt', onclick: () => { const blob = new Blob([JSON.stringify(P.exportData(S))], { type: 'application/json' }); const a = el('a', { href: URL.createObjectURL(blob), download: `bilochka-progress-${P.dayKey()}.json` }); document.body.append(a); a.click(); a.remove(); toast('Файл прогресу збережено'); } }, 'Зберегти у файл'),
     el('button', { class: 'btn ghost', onclick: () => file.click() }, 'Відновити з файлу')), file);
   if (CFG.GOOGLE_CLIENT_ID) {
-    box.append(el('button', { class: 'btn ghost block', style: 'margin-top:8px', onclick: () => driveSync() }, S.settings.drive ? '☁️ Синхронізувати з Google Диском' : '☁️ Увімкнути копію на Google Диску'),
-      el('p', { class: 'muted' }, 'Застосунок бачить лише власну приховану теку на вашому Диску (доступ drive.appdata), а не ваші файли.' + (S.settings.driveAt ? ` Остання синхронізація: ${new Date(S.settings.driveAt).toLocaleString('uk-UA')}.` : '')));
+    box.append(el('button', { class: 'btn ghost block', style: 'margin-top:8px', onclick: () => driveSync(true) }, S.settings.drive ? '☁️ Синхронізувати з Google Диском зараз' : '☁️ Увімкнути копію на Google Диску'),
+      el('p', { class: 'muted' }, S.settings.drive
+        ? 'Копія прив’язана до вашого Google-акаунта й оновлюється сама після кожного зібраного Хранителя. На новому телефоні увійдіть тим самим акаунтом — прогрес повернеться.' + (S.settings.driveAt ? ` Остання синхронізація: ${new Date(S.settings.driveAt).toLocaleString('uk-UA')}.` : '')
+        : 'Копія зберігається на вашому Google Диску в окремій прихованій теці гри (доступ drive.appdata): гра бачить лише її, а не ваші файли. Так прогрес не загубиться при зміні телефона.'));
+    if (S.settings.drive) box.append(el('div', { class: 'row' },
+      el('button', { class: 'btn ghost', onclick: () => driveOff(false) }, 'Вимкнути копію'),
+      el('button', { class: 'btn ghost', onclick: () => driveOff(true) }, 'Видалити копію з Диска')));
   }
   return box;
 }
 function loadScript(src) { return new Promise((ok, bad) => { if (document.querySelector(`script[src="${src}"]`)) return ok(); const t = el('script', { src, async: '' }); t.onload = ok; t.onerror = () => bad(new Error('script')); document.head.append(t); }); }
 const DRIVE = 'https://www.googleapis.com', DFILE = 'bilochka-progress.json';
-async function driveToken() {
+// Доступ від Google живе обмежений час (expires_in, зазвичай година). Тримаємо його лише в пам’яті, не в localStorage.
+const TOKEN = { v: null, until: 0 };
+async function driveToken(interactive) {
+  if (TOKEN.v && Date.now() < TOKEN.until - 60000) return TOKEN.v;
   await loadScript('https://accounts.google.com/gsi/client');
   return new Promise((ok, bad) => {
     const c = google.accounts.oauth2.initTokenClient({ client_id: CFG.GOOGLE_CLIENT_ID, scope: 'https://www.googleapis.com/auth/drive.appdata',
-      callback: r => r.access_token ? ok(r.access_token) : bad(new Error(r.error || 'token')), error_callback: e => bad(new Error(e.type || 'denied')) });
-    c.requestAccessToken({ prompt: S.settings.drive ? '' : 'consent' });
+      callback: r => { if (!r.access_token) return bad(new Error(r.error || 'token')); TOKEN.v = r.access_token; TOKEN.until = Date.now() + (+r.expires_in || 3600) * 1000; ok(r.access_token); },
+      error_callback: e => bad(new Error(e.type || 'denied')) });
+    // Тиха спроба (без натискання) — prompt: '' для людини, яка вже дала згоду. Якщо браузер заблокує вікно, прийде error_callback.
+    c.requestAccessToken({ prompt: interactive && !S.settings.drive ? 'consent' : '' });
   });
 }
-async function driveSync() {
+// Синхронізація: завантажити копію з Диска, об’єднати з телефоном, записати назад.
+// interactive — людина натиснула кнопку; інакше це автоматична спроба, яка не показує помилок.
+const SYNC = { busy: false, again: false, timer: 0 };
+async function driveSync(interactive = true) {
+  if (SYNC.busy) { SYNC.again = true; return; }
+  SYNC.busy = true;
   try {
-    const tok = await driveToken(), H = { Authorization: 'Bearer ' + tok };
-    const list = await (await fetch(`${DRIVE}/drive/v3/files?spaces=appDataFolder&fields=files(id,name)&q=${encodeURIComponent(`name='${DFILE}'`)}`, { headers: H })).json();
-    const id = list.files?.[0]?.id;
+    const tok = await driveToken(interactive), H = { Authorization: 'Bearer ' + tok };
+    const list = await fetch(`${DRIVE}/drive/v3/files?spaces=appDataFolder&fields=files(id,name)&q=${encodeURIComponent(`name='${DFILE}'`)}`, { headers: H });
+    if (list.status === 401) { TOKEN.v = null; throw new Error('expired'); }
+    const id = (await list.json()).files?.[0]?.id;
     let n = 0;
     if (id) { const remote = await (await fetch(`${DRIVE}/drive/v3/files/${id}?alt=media`, { headers: H })).json(); n = applyImported(remote); }
     const meta = id ? {} : { name: DFILE, parents: ['appDataFolder'] };
@@ -670,9 +687,40 @@ async function driveSync() {
     const body = `--${bd}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${bd}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify(P.exportData(S))}\r\n--${bd}--`;
     const up = await fetch(`${DRIVE}/upload/drive/v3/files${id ? '/' + id : ''}?uploadType=multipart`, { method: id ? 'PATCH' : 'POST', headers: { ...H, 'Content-Type': `multipart/related; boundary=${bd}` }, body });
     if (!up.ok) throw new Error('upload ' + up.status);
-    S.settings.drive = true; S.settings.driveAt = Date.now(); save();
-    toast(id ? `Синхронізовано з Google Диском (${n} карток у копії)` : 'Копію прогресу створено на Google Диску'); go('me');
-  } catch (e) { toast(/denied|access_denied|popup/.test(e.message) ? 'Доступ до Google Диска не надано' : 'Не вдалося синхронізувати: перевірте інтернет'); }
+    const first = !S.settings.drive;
+    S.settings.drive = true; S.settings.driveAt = Date.now(); S.settings.drivePending = false; save(); hdr(); syncBar();
+    if (interactive) { toast(first ? (n ? `Прогрес із Google Диска повернуто: ${n} карток` : 'Копію прогресу створено на Google Диску') : 'Копію на Google Диску оновлено'); if (cur === 'me') go('me'); }
+    else if (n && cur === 'cards') go('cards');
+  } catch (e) {
+    if (S.settings.drive) { S.settings.drivePending = true; save(); syncBar(); }
+    if (interactive) toast(/denied|access_denied|popup/.test(e.message) ? 'Доступ до Google Диска не надано' : 'Не вдалося синхронізувати: перевірте інтернет');
+  } finally {
+    SYNC.busy = false;
+    if (SYNC.again) { SYNC.again = false; autoSync(); }
+  }
+}
+// Автоматично: після змін прогресу (з паузою 3 с, щоб не писати на Диск після кожного кліку), при запуску й поверненні інтернету.
+function autoSync(delay = 3000) {
+  if (!CFG.GOOGLE_CLIENT_ID || !S.settings.drive) return;
+  clearTimeout(SYNC.timer);
+  SYNC.timer = setTimeout(() => { if (navigator.onLine === false) { S.settings.drivePending = true; save(); return syncBar(); } driveSync(false); }, delay);
+}
+// Плашка «Оновити копію» — лише коли автоматична спроба не вдалася (сплив доступ або не було інтернету).
+function syncBar() {
+  const bar = $('#syncbar'); if (!bar) return;
+  bar.hidden = !(CFG.GOOGLE_CLIENT_ID && S.settings.drive && S.settings.drivePending);
+}
+async function driveOff(removeCopy) {
+  if (removeCopy) {
+    try {
+      const tok = await driveToken(true), H = { Authorization: 'Bearer ' + tok };
+      const id = (await (await fetch(`${DRIVE}/drive/v3/files?spaces=appDataFolder&fields=files(id)&q=${encodeURIComponent(`name='${DFILE}'`)}`, { headers: H })).json()).files?.[0]?.id;
+      if (id) await fetch(`${DRIVE}/drive/v3/files/${id}`, { method: 'DELETE', headers: H });
+    } catch { return toast('Не вдалося видалити копію: перевірте інтернет'); }
+  }
+  try { google?.accounts?.oauth2?.revoke?.(TOKEN.v, () => {}); } catch { /* немає */ }
+  TOKEN.v = null; S.settings.drive = false; S.settings.drivePending = false; save(); syncBar();
+  toast(removeCopy ? 'Копію з Google Диска видалено; прогрес лишився на телефоні' : 'Копію на Google Диску вимкнено'); go('me');
 }
 
 async function handleLink() {
@@ -704,6 +752,10 @@ async function boot() {
   const opened = await handleLink();
   window.addEventListener('hashchange', handleLink);
   if (!opened && isNew) onboarding();
+  syncBar(); $('#syncbar button')?.addEventListener('click', () => driveSync(true));
+  autoSync(800);
+  addEventListener('online', () => S.settings.drivePending && autoSync(500));
+  document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && autoSync(1500));
   if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 function onboarding() {

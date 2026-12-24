@@ -31,6 +31,27 @@ async function mk(state, opts = {}) {
   p.on('popup', pp => pp.close().catch(() => {}));
   return { ctx, p, errs };
 }
+
+// Підмінений Google: GIS-скрипт і Drive API. Як справжній браузер, без натискання людини (userActivation) вікно входу блокується.
+async function mockDrive(ctx, o = {}) {
+  const D = { calls: [], stored: o.remote ? JSON.stringify(o.remote) : null, tokens: 0, uploads: [], expires: o.expires || 3600 };
+  await ctx.route('https://accounts.google.com/gsi/client', r => r.fulfill({ contentType: 'text/javascript', body: `window.google={accounts:{oauth2:{revoke:()=>{},initTokenClient:o=>({requestAccessToken:a=>{window.__scope=o.scope;window.__prompts=(window.__prompts||[]).concat(a&&a.prompt);
+    if(window.__silentFail&&!navigator.userActivation.isActive){setTimeout(()=>o.error_callback({type:'popup_failed_to_open'}),30);return}
+    window.__tokens=(window.__tokens||0)+1;setTimeout(()=>o.callback({access_token:'tok'+window.__tokens,expires_in:${D.expires}}),30)}})}}}` }));
+  await ctx.route(/googleapis\.com/, async r => {
+    const q = r.request(), u = q.url();
+    const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization,content-type', 'access-control-allow-methods': 'GET,POST,PATCH,DELETE' };
+    if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
+    const json = j => r.fulfill({ status: 200, headers: { ...cors, 'content-type': 'application/json' }, body: JSON.stringify(j) });
+    D.calls.push(`${q.method()} ${u.replace('https://www.googleapis.com', '').split('?')[0]} ${q.headers().authorization || ''}`);
+    if (u.includes('/upload/')) { const b = q.postDataBuffer()?.toString() || ''; D.uploads.push(b); D.stored = b.split('\r\n\r\n').pop().split('\r\n--')[0]; return json({ id: 'f1' }); }
+    if (q.method() === 'DELETE') { D.stored = null; return r.fulfill({ status: 204, headers: cors }); }
+    if (u.includes('/drive/v3/files?')) return json({ files: D.stored ? [{ id: 'f1', name: 'bilochka-progress.json' }] : [] });
+    if (u.includes('alt=media')) return r.fulfill({ status: 200, headers: { ...cors, 'content-type': 'application/json' }, body: D.stored });
+    r.fulfill({ status: 404 });
+  });
+  return D;
+}
 const st = p => p.evaluate(() => JSON.parse(localStorage.getItem('hb.state.v1')));
 const close = async p => { for (let i = 0; i < 3 && await p.$('#sheet:not([hidden])'); i++) { await p.click('.sheet .x').catch(() => {}); await p.waitForTimeout(200); } };
 const keyOf = (p, id) => p.evaluate(async id => { const m = await import('./js/plate.js'); const d = await (await fetch('data/places.json')).json(); return m.plateKey(d.places.find(x => x.id === id)); }, id);
@@ -98,30 +119,81 @@ await check('Файл прогресу: збереження → відновл�
   await c.p.setInputFiles('input[type=file][aria-label="Файл прогресу"]', OUT + 'notgame.json'); await c.p.waitForTimeout(300);
   assert(/не з гри/.test(await c.p.textContent('#toast')), 'немає пояснення для чужого файлу'); await c.ctx.close();
 });
-await check('Google Диск (підмінений): перша синхронізація створює копію в appDataFolder, друга — об’єднує', async () => {
+await check('Google Диск: увімкнення створює копію в appDataFolder (доступ лише drive.appdata)', async () => {
   const { ctx, p, errs } = await mk({ cards: { derzh: { t: T0, via: 'qr' } }, ach: {}, settings: {} }, { clientId: 'test-client.apps.googleusercontent.com' });
-  const calls = []; let stored = null;
-  await ctx.route('https://accounts.google.com/gsi/client', r => r.fulfill({ contentType: 'text/javascript', body: `window.google={accounts:{oauth2:{initTokenClient:o=>({requestAccessToken:()=>{window.__scope=o.scope;setTimeout(()=>o.callback({access_token:'tok123'}),50)}})}}}` }));
-  await ctx.route(/googleapis\.com/, async r => {
-    const q = r.request(), u = q.url();
-    const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization,content-type', 'access-control-allow-methods': 'GET,POST,PATCH' };
-    if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
-    const json = j => r.fulfill({ status: 200, headers: { ...cors, 'content-type': 'application/json' }, body: JSON.stringify(j) });
-    calls.push(`${q.method()} ${u.replace('https://www.googleapis.com', '').split('?')[0]} ${q.headers().authorization || ''}`);
-    if (u.includes('/upload/')) { stored = q.postDataBuffer()?.toString() || ''; return json({ id: 'f1' }); }
-    if (u.includes('/drive/v3/files?')) return json({ files: stored ? [{ id: 'f1', name: 'bilochka-progress.json' }] : [] });
-    if (u.includes('alt=media')) return json({ app: 'kharkiv-squirrel', cards: { park: { t: T0, via: 'code' } }, ach: {}, daily: {}, days: [] });
-    r.fulfill({ status: 404 });
-  });
+  const D = await mockDrive(ctx);
   await p.goto(U); await p.waitForTimeout(600); await close(p); await p.click('nav button:nth-child(5)');
+  assert(D.calls.length === 0, 'до згоди застосунок не має звертатися до Диска: ' + D.calls.join('|'));
   await p.click('button:has-text("Увімкнути копію на Google Диску")'); await p.waitForTimeout(800);
   assert(await p.evaluate(() => window.__scope) === 'https://www.googleapis.com/auth/drive.appdata', 'scope не drive.appdata');
-  assert(calls.some(c => c.startsWith('POST /upload/drive/v3/files Bearer tok123')), calls.join(' | '));
-  assert(/appDataFolder/.test(stored), 'файл не в appDataFolder: ' + String(stored).slice(0, 300));
-  await p.click('button:has-text("Синхронізувати з Google Диском")'); await p.waitForTimeout(800);
-  assert(calls.some(c => c.startsWith('PATCH /upload/drive/v3/files/f1')), calls.join(' | '));
-  const s = await st(p); assert(s.cards.park && s.cards.derzh && s.settings.drive, 'не обʼєднано');
+  assert((await p.evaluate(() => window.__prompts))[0] === 'consent', 'перший вхід — без екрана згоди');
+  assert(D.calls.some(c => c.startsWith('POST /upload/drive/v3/files Bearer tok1')), D.calls.join(' | '));
+  assert(/"parents":\["appDataFolder"\]/.test(D.uploads[0]), 'файл не в appDataFolder');
+  assert(JSON.parse(D.stored).cards.derzh, 'у копії немає прогресу');
+  assert(!(await p.evaluate(() => JSON.stringify(localStorage))).includes('tok1'), 'токен Google потрапив у localStorage');
   await p.screenshot({ path: OUT + 'g4_drive.png' }); assert(!errs.length, errs.join('|')); await ctx.close();
+});
+await check('Новий телефон: після входу тим самим акаунтом прогрес повертається з Диска сам', async () => {
+  const { ctx, p } = await mk({ cards: {}, ach: {}, settings: {} }, { clientId: 'x.apps.googleusercontent.com' });
+  const D = await mockDrive(ctx, { remote: { app: 'kharkiv-squirrel', cards: { park: { t: T0, via: 'code' }, derzh: { t: T0, via: 'qr' } }, ach: { first: T0 }, daily: {}, days: [] } });
+  await p.goto(U); await p.waitForTimeout(600); await close(p); await p.click('nav button:nth-child(5)');
+  await p.click('button:has-text("Увімкнути копію на Google Диску")'); await p.waitForTimeout(900);
+  const s = await st(p); assert(s.cards.park && s.cards.derzh && s.ach.first && s.xp === 30 + 80, JSON.stringify(s.cards) + ' xp ' + s.xp);
+  assert(/повернуто: 2 карт/.test(await p.textContent('#toast')), await p.textContent('#toast')); await ctx.close();
+});
+await check('Автоматично: при запуску підтягує копію, після впійманого Хранителя оновлює її без натискань', async () => {
+  const { ctx, p } = await mk({ cards: { derzh: { t: T0, via: 'qr' } }, ach: {}, settings: { drive: true } }, { clientId: 'x.apps.googleusercontent.com' });
+  const D = await mockDrive(ctx, { remote: { app: 'kharkiv-squirrel', cards: { slovo: { t: T0, via: 'code' } }, ach: {}, daily: {}, days: [] } });
+  await p.goto(U + '?game=restore'); await p.waitForTimeout(2200);
+  let s = await st(p); assert(s.cards.slovo, 'при запуску не підтягнуто'); assert(JSON.parse(D.stored).cards.derzh, 'при запуску не записано');
+  const n0 = D.uploads.length, t0 = await p.evaluate(() => window.__tokens);
+  await p.goto(U + '?game=restore#p=pokr&k=' + await keyOf(p, 'pokr')); await p.waitForTimeout(900);
+  await winGame(p); await p.waitForTimeout(4500);
+  assert(D.uploads.length > n0 && JSON.parse(D.stored).cards.pokr, 'після Хранителя копію не оновлено');
+  assert(await p.$eval('#syncbar', e => e.hidden), 'показано плашку, хоча все вдалося'); await ctx.close();
+});
+await check('Сплив доступ: тиха спроба заблокована — плашка «Оновити», одне натискання оновлює копію', async () => {
+  // Людина зібрала Хранителя на телефоні, а повернулася в гру пізніше: доступу від Google у пам’яті вже немає,
+  // а без її натискання браузер вікно входу не відкриває.
+  const { ctx, p } = await mk({ cards: { blah: { t: T0, via: 'code' } }, ach: {}, settings: { drive: true } }, { clientId: 'x.apps.googleusercontent.com' });
+  await ctx.addInitScript(() => { window.__silentFail = true; });
+  const D = await mockDrive(ctx);
+  await p.goto(U); await p.waitForTimeout(2200);
+  assert(!(await p.$eval('#syncbar', e => e.hidden)), 'немає плашки після невдалої тихої спроби');
+  assert(!D.stored, 'копію оновлено без доступу?!');
+  await close(p); await p.screenshot({ path: OUT + 'g7_syncbar.png' });
+  await p.click('#syncbar button'); await p.waitForTimeout(900);
+  assert(D.stored && JSON.parse(D.stored).cards.blah && await p.$eval('#syncbar', e => e.hidden), 'натискання «Оновити» не допомогло'); await ctx.close();
+});
+await check('Доступ на годину: повторні синхронізації не просять новий доступ у Google', async () => {
+  const { ctx, p } = await mk({ cards: {}, ach: {}, settings: { drive: true } }, { clientId: 'x.apps.googleusercontent.com' });
+  const D = await mockDrive(ctx);
+  await p.goto(U + '?game=restore'); await p.waitForTimeout(2000); await close(p);
+  // Сканування табличок без перезавантаження сторінки (змінюється лише #…), як у справжній прогулянці.
+  for (const id of ['zerk', 'shev']) { const k = await keyOf(p, id); await p.evaluate(h => { location.hash = h; }, `p=${id}&k=${k}`); await p.waitForTimeout(900); await winGame(p); await p.waitForTimeout(4000); await close(p); }
+  const s = JSON.parse(D.stored); assert(s.cards.zerk && s.cards.shev, 'не все в копії');
+  assert(D.uploads.length >= 3, 'синхронізацій ' + D.uploads.length);
+  assert(await p.evaluate(() => window.__tokens) === 1, 'доступ запитано ' + await p.evaluate(() => window.__tokens) + ' разів'); await ctx.close();
+});
+await check('Без інтернету: зміни чекають, після повернення мережі копія оновлюється сама', async () => {
+  const { ctx, p } = await mk({ cards: {}, ach: {}, settings: { drive: true } }, { clientId: 'x.apps.googleusercontent.com' });
+  const D = await mockDrive(ctx);
+  await p.goto(U + '?game=restore'); await p.waitForTimeout(2000); await close(p);
+  const k = await keyOf(p, 'zerk');
+  await p.goto(U + '?game=restore#p=zerk&k=' + k); await p.waitForTimeout(900);
+  await ctx.setOffline(true); await winGame(p); await p.waitForTimeout(4000);
+  assert(!(await p.$eval('#syncbar', e => e.hidden)) && (await st(p)).settings.drivePending, 'без мережі не позначено очікування');
+  await ctx.setOffline(false); await p.waitForTimeout(2000);
+  assert(JSON.parse(D.stored).cards.zerk && await p.$eval('#syncbar', e => e.hidden), 'після повернення мережі не синхронізовано'); await ctx.close();
+});
+await check('Видалити копію з Диска: файл видалено, прогрес на телефоні лишився, автосинхронізацію вимкнено', async () => {
+  const { ctx, p } = await mk({ cards: { derzh: { t: T0, via: 'qr' } }, ach: {}, settings: { drive: true } }, { clientId: 'x.apps.googleusercontent.com' });
+  const D = await mockDrive(ctx);
+  await p.goto(U); await p.waitForTimeout(2000); await close(p); assert(D.stored, 'копії не було');
+  await p.click('nav button:nth-child(5)'); await p.click('button:has-text("Видалити копію з Диска")'); await p.waitForTimeout(800);
+  assert(D.calls.some(c => c.startsWith('DELETE')) && !D.stored, D.calls.join('|'));
+  const s = await st(p); assert(!s.settings.drive && s.cards.derzh, 'стан після видалення');
+  const n = D.calls.length; await p.reload(); await p.waitForTimeout(2000); assert(D.calls.length === n, 'після вимкнення застосунок далі звертається до Диска'); await ctx.close();
 });
 await check('Без GOOGLE_CLIENT_ID кнопки Google Диска немає (файл працює)', async () => {
   const { ctx, p } = await mk({ cards: {}, ach: {}, settings: {} });
