@@ -4,7 +4,7 @@
  "type": "module",
  "scripts": {
   "test": "node --test tests/*.test.mjs",
-  "e2e": "node tests/e2e.mjs && node tests/e2e-map.mjs && node tests/e2e-game.mjs && node tests/e2e-audio-help.mjs && node tests/e2e-packs.mjs",
+  "e2e": "node tests/e2e.mjs && node tests/e2e-map.mjs && node tests/e2e-game.mjs && node tests/e2e-audio-help.mjs && node tests/e2e-packs.mjs && node tests/e2e-shelters.mjs",
   "build:www": "node tools/build-www.mjs",
   "android:sync": "node tools/build-www.mjs && npx cap sync android"
  },

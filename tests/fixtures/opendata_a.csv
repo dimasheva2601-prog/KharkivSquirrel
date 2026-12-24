@@ -1,0 +1,5 @@
+shelterId,shelterType,addressPostName,addressThoroughfare,addressLocatorDesignator,addressLocatorBuilding,shelterLat,shelterLon,renterName,accessPeopleDisabilities
+TEST-1,Сховище,Харків,вул. Тестова,1,,49.99500,36.23000,Склад,так
+TEST-2,Найпростіше укриття,Харків,вул. Тестова,2,А,"49,99600","36,23100",,ні
+TEST-3,Протирадіаційне укриття,Харків,вул. Тестова,3,,,,,
+TEST-4,=HYPERLINK("x"),Харків,вул. Тестова,4,,49.99700,36.23200,,

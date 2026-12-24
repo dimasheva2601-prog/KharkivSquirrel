@@ -181,7 +181,7 @@ await check('Маршрут в іншому місті (Львів): GPS там 
   assert(cls.includes('unknown') && !cls.includes('active') && /поза Харківщиною/.test(txt), `${cls} «${txt}»`);
   assert(!(await p.$('#sheet:not([hidden])')), 'відкрилось вікно харківських укриттів');
   await p.click('#alert'); await p.waitForTimeout(300);
-  const sh = await p.textContent('.sheet'); assert(/знає укриття лише в Харкові/.test(sh) && /112/.test(sh) && !/метро/i.test(sh), sh.slice(0, 200));
+  const sh = await p.textContent('.sheet'); assert(/не знає жодного укриття/.test(sh) && /112/.test(sh) && !/метро/i.test(sh), sh.slice(0, 200));
   await p.screenshot({ path: OUT + 'u4_lviv.png' }); await close(p);
   await p.click('nav button:nth-child(1)'); await p.waitForTimeout(600);
   const c = await p.evaluate(() => { const m = document.querySelector('#map'); return m && m._leaflet_id ? 1 : 0; }); assert(c, 'мапа');
