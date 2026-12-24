@@ -25,12 +25,20 @@ export function compassWord(deg) {
 }
 
 // Фільтр: межі міста, точність, швидкість між точками, стабілізація після стрибка.
+export const inBox = (b, lat, lon) => lat >= b.minLat && lat <= b.maxLat && lon >= b.minLon && lon <= b.maxLon;
+// Прямокутник навколо точок із запасом (градусів): області гри для користувацьких маршрутів в інших містах.
+export function boxAround(pts, pad = 0.05) {
+  if (!pts.length) return null;
+  const la = pts.map(p => p.lat), lo = pts.map(p => p.lon);
+  return { minLat: Math.min(...la) - pad, maxLat: Math.max(...la) + pad, minLon: Math.min(...lo) - pad, maxLon: Math.max(...lo) + pad };
+}
 export class GpsFilter {
-  constructor(bounds) { this.b = bounds; this.last = null; this.holdUntil = 0; }
+  // areas — один прямокутник або список: Харків і місця встановлених користувацьких маршрутів.
+  constructor(areas) { this.setAreas(areas); this.last = null; this.holdUntil = 0; }
+  setAreas(areas) { this.areas = (Array.isArray(areas) ? areas : [areas]).filter(Boolean); }
   check(p) {
     const { latitude: lat, longitude: lon, accuracy } = p.coords, t = p.timestamp || Date.now();
-    const b = this.b;
-    if (lat < b.minLat || lat > b.maxLat || lon < b.minLon || lon > b.maxLon) return { ok: false, why: 'поза межами Харкова — схоже на підміну' };
+    if (!this.areas.some(b => inBox(b, lat, lon))) return { ok: false, why: 'далеко від місць гри — схоже на підміну позиції' };
     if (accuracy > 150) return { ok: false, why: `низька точність (±${Math.round(accuracy)} м)` };
     const cur = { lat, lon, t, acc: accuracy };
     if (this.last) {

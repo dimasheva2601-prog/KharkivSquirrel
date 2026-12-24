@@ -41,13 +41,15 @@ test('бали не можна накрутити: рідкість 0–4, бо�
     sets: [{ id: 'x', places: ['a', 'b'], bonus: 100000 }] });
   assert.equal(pack.places[0].rarity, 4); assert.equal(pack.places[1].rarity, 0); assert.equal(pack.sets[0].bonus, 60);
 });
-test('пропускає непридатні місця з поясненням, але не ламається', () => {
+test('будь-яке місто: Київ приймається з попередженням, без координат чи 0,0 — ні; повтори й місця без джерела відкидаються', () => {
   const { pack, warnings } = validate({ id: 't', source: 's', places: [
     { id: 'ok', name: 'OK', lat: '49,99', lon: '36,23', source: 's', code: 'код-1' },
     { id: 'kyiv', name: 'Київ', lat: 50.45, lon: 30.52, source: 's' }, { id: 'ok', name: 'Дубль', lat: 50, lon: 36.23, source: 's' },
+    { id: 'zero', name: 'Нуль', lat: 0, lon: 0, source: 's' }, { id: 'nolat', name: 'Без координат', source: 's' },
     { id: '', name: 'Без id', lat: 50, lon: 36.23, source: 's' }, { id: 'nosrc', name: 'Без джерела', lat: 50, lon: 36.23 }, null] });
-  assert.equal(pack.places.length, 1); assert.equal(pack.places[0].lat, 49.99); assert.equal(pack.places[0].code, 'КОД1');
-  assert.ok(warnings.some(w => /поза центром/.test(w)) && warnings.some(w => /повтор/.test(w)) && warnings.some(w => /джерела/.test(w)), warnings.join(';'));
+  assert.deepEqual(pack.places.map(p => p.id), ['t:ok', 't:kyiv']); assert.equal(pack.places[0].lat, 49.99); assert.equal(pack.places[0].code, 'КОД1');
+  assert.equal(pack.places[0].far, undefined); assert.equal(pack.places[1].far, true);
+  assert.ok(warnings.some(w => /поза Харковом: 1/.test(w)) && warnings.some(w => /повтор/.test(w)) && warnings.some(w => /джерела/.test(w)) && warnings.filter(w => /координат/.test(w)).length === 2, warnings.join(';'));
   assert.throws(() => validate({ id: 't', places: [{ id: 'x', lat: 0, lon: 0 }] }), /жодного придатного/);
 });
 test('ліміти: розмір файлу, кількість місць, сторінка замість файлу', () => {

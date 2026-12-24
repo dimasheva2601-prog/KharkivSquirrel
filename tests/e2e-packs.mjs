@@ -94,19 +94,19 @@ await check('Файл із телефона (CSV) і чужий домен — �
   await p.click('.sheet button:has-text("Додати в гру")'); await p.waitForTimeout(300);
   assert((await packs(p))[0].url === '', 'з файлу'); await ctx.close();
 });
-await check('Шкідливий маршрут: HTML показано як текст, формули нейтралізовано, бали обмежено, місця поза містом відкинуто', async () => {
+await check('Шкідливий маршрут: HTML показано як текст, формули нейтралізовано, бали обмежено; місце в іншому місті — з попередженням', async () => {
   const evil = JSON.stringify({ id: 'evil', name: '<img src=x onerror="window.__pwned=1">', source: 's', places: [
     { id: 'a', name: '<script>window.__pwned=2</script>', lat: 50, lon: 36.23, rarity: 999, source: '=HYPERLINK("http://evil")', code: 'A1', text: '<b onmouseover=alert(1)>x</b>' },
     { id: 'b', name: 'Київ', lat: 50.45, lon: 30.52, source: 's' }], sets: [{ id: 's', places: ['a', 'a'], bonus: 99999 }] });
   const { ctx, p } = await mk({ cards: {}, ach: {}, settings: {}, tips: TIPS }, { gh: evil });
   await p.goto(U); await p.waitForTimeout(800); await close(p);
   await importUrl(p, GH);
-  assert(/Попередження: 1/.test(await p.textContent('.sheet')), 'немає попередження');
+  assert(/Попередження: 2/.test(await p.textContent('.sheet')) && /поза Харковом: 1/.test(await p.textContent('.sheet')), 'немає попередження про місце поза Харковом (і про місце без коду)');
   await p.click('.sheet button:has-text("Додати в гру")'); await p.waitForTimeout(300);
   await p.click('nav button:nth-child(4)'); await p.click('.grid >> nth=1 >> .kcard >> nth=0'); await p.waitForTimeout(300);
   assert(!(await p.evaluate(() => window.__pwned)) && !(await p.$('img[src=x]')), 'HTML виконався!');
   assert(/<img src=x/.test(await p.textContent('#view')), 'назву не показано текстом');
-  const pk = (await packs(p))[0].pack; assert(pk.places.length === 1 && pk.places[0].rarity === 4 && pk.places[0].source.startsWith('\u2019='), JSON.stringify(pk.places[0]).slice(0, 200));
+  const pk = (await packs(p))[0].pack; assert(pk.places.length === 2 && pk.places[1].far && pk.places[0].rarity === 4 && pk.places[0].source.startsWith('\u2019='), JSON.stringify(pk.places[0]).slice(0, 200));
   assert(pk.sets.length === 0, 'набір з одного місця прийнято'); await ctx.close();
 });
 await check('Гра на користувацькому маршруті: код таблички → мінігра → картка, «Першовідкривач», набір +40, «Чужими стежками»', async () => {
@@ -156,6 +156,36 @@ await check('Файл прогресу переносить картки кор�
   const s = await st(p); assert(s.cards['school-sumska:garden'] && s.cards.derzh && s.xp === 80, JSON.stringify(s.cards) + ' xp ' + s.xp);
   await importUrl(p, GH); await p.click('.sheet button:has-text("Додати в гру")'); await p.waitForTimeout(300);
   assert((await st(p)).xp === 80 + 50, 'після додавання маршруту картка не зарахувалась'); await ctx.close();
+});
+
+await check('Маршрут в іншому місті (Львів): GPS там приймається; харківська тривога не діє — «невідомо» й поради замість харківських укриттів', async () => {
+  const lviv = JSON.stringify({ id: 'lviv', name: 'Львів: площа Ринок', source: 's', places: [
+    { id: 'ratusha', name: 'Ратуша', lat: 49.8419, lon: 24.0315, source: 'Wikipedia', code: 'РАТУША', year: 1835 },
+    { id: 'opera', name: 'Оперний театр', lat: 49.8441, lon: 24.0262, source: 'Wikipedia', code: 'ОПЕРА', year: 1900 }] });
+  const { ctx, p, errs } = await mk({ cards: {}, ach: {}, settings: {}, tips: TIPS }, { gh: lviv });
+  // функція тривог каже «тривога в Харківській області»
+  await ctx.route(/js\/config\.js/, async r => { const res = await r.fetch(); r.fulfill({ response: res, body: (await res.text()).replace('ALERTS_URL: ""', 'ALERTS_URL: "https://alerts.test.workers.dev/"') }); });
+  await ctx.route('https://alerts.test.workers.dev/**', r => r.fulfill({ status: 200, headers: { ...cors, 'content-type': 'application/json' }, body: JSON.stringify({ status: 'active', updated: new Date().toISOString() }) }));
+  await ctx.grantPermissions(['geolocation']); await ctx.setGeolocation({ latitude: 49.8420, longitude: 24.0310, accuracy: 15 });
+  await p.goto(U + '?game=restore'); await p.waitForTimeout(1200); await close(p);
+  await importUrl(p, GH); assert(/поза Харковом: 2/.test(await p.textContent('.sheet')), 'немає попередження'); await p.click('.sheet button:has-text("Додати в гру")'); await p.waitForTimeout(300);
+  // GPS у Львові: фільтр приймає позицію біля місць маршруту
+  await p.reload(); await p.waitForTimeout(2500); await close(p);   // маршрут у Львові встановлено, дозвіл є — GPS вмикається сам
+  await p.click('nav button:nth-child(4)'); await p.click('.grid >> nth=1 >> .kcard >> nth=0'); await p.waitForTimeout(200);
+  assert(/статус тривог і укриття гри тут не діють/.test(await p.textContent('.sheet')), 'немає попередження в картці');
+  await p.click('.sheet button:has-text("Я на місці")'); await p.click('.sheet button:has-text("Перевірити за GPS")'); await p.waitForTimeout(2500); await winGame(p); await p.waitForTimeout(1300); await close(p);
+  const s = await st(p); assert(s.cards['lviv:ratusha']?.via === 'gps', 'GPS у Львові не зараховано: ' + JSON.stringify(s.cards));
+  // тепер гра знає, що людина у Львові: харківська тривога → «невідомо», без автоматичного вікна харківських укриттів
+  await p.reload(); await p.waitForTimeout(2500);
+  const cls = await p.getAttribute('#alert', 'class'), txt = await p.textContent('#alert');
+  assert(cls.includes('unknown') && !cls.includes('active') && /поза Харківщиною/.test(txt), `${cls} «${txt}»`);
+  assert(!(await p.$('#sheet:not([hidden])')), 'відкрилось вікно харківських укриттів');
+  await p.click('#alert'); await p.waitForTimeout(300);
+  const sh = await p.textContent('.sheet'); assert(/знає укриття лише в Харкові/.test(sh) && /112/.test(sh) && !/метро/i.test(sh), sh.slice(0, 200));
+  await p.screenshot({ path: OUT + 'u4_lviv.png' }); await close(p);
+  await p.click('nav button:nth-child(1)'); await p.waitForTimeout(600);
+  const c = await p.evaluate(() => { const m = document.querySelector('#map'); return m && m._leaflet_id ? 1 : 0; }); assert(c, 'мапа');
+  assert(!errs.length, errs.join('|')); await ctx.close();
 });
 
 await b.close(); srv.kill();

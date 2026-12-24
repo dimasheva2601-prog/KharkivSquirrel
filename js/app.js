@@ -1,6 +1,6 @@
 // «Харківська Білочка» — гра-путівник без власного сервера.
 // Усе працює в браузері: дані — статичні JSON, прогрес — у сховищі пристрою.
-import { dist, bearing, fmtDist, compassWord, GpsFilter } from './geo.js';
+import { dist, bearing, fmtDist, compassWord, GpsFilter, inBox, boxAround } from './geo.js';
 import { routeBetween } from './route.js';
 import * as Games from './games.js';
 import * as Plate from './plate.js';
@@ -94,6 +94,10 @@ const nm = p => S.settings.lang === 'en' && p.name_en ? p.name_en : p.name;
 // Поле запису мовою інтерфейсу: f(p, 'text') → p.text_en англійською, якщо переклад є.
 const f = (x, k) => (S.settings.lang === 'en' && x[k + '_en']) || x[k];
 
+// Де людина зараз (GPS або останнє підтверджене місце): чи діють тут укриття й статус тривог гри.
+const awayFromKharkiv = () => { const h = here(); return !!h && !inBox(CFG.CITY_BOUNDS, h.lat, h.lon); };
+const outsideAlertArea = () => { const h = here(); return !!h && !!CFG.ALERTS_AREA && !inBox(CFG.ALERTS_AREA, h.lat, h.lon); };
+
 // ---------- тривога ----------
 const ALERT = { status: 'unknown', since: null, updated: null };
 async function pollAlerts() {
@@ -108,6 +112,8 @@ async function pollAlerts() {
       if (st === 'clear' && (!upd || !(Date.now() - Date.parse(upd) < 120000))) st = 'unknown';
     } catch { st = 'unknown'; }
   }
+  // Поза Харківщиною статус гри — чужий: показуємо «невідомо» (ніколи не зелений) і не вмикаємо харківські укриття.
+  if (!S.settings.drill && outsideAlertArea()) { st = 'unknown'; ALERT.away = true; } else ALERT.away = false;
   if (st === 'active' && ALERT.status !== 'active') { ALERT.since = Date.now(); S.shelterGames = 0; }
   const changed = st !== ALERT.status;
   ALERT.status = st; ALERT.updated = upd;
@@ -121,7 +127,7 @@ function paintAlert() {
   b.className = 'alert ' + ALERT.status;
   t.textContent = ALERT.status === 'active' ? (S.settings.drill ? 'Навчальна тривога! Натисніть — найближче укриття' : `Повітряна тривога! ${CFG.ALERTS_REGION}. Натисніть — укриття`)
     : ALERT.status === 'clear' ? `Тривоги немає · ${CFG.ALERTS_REGION}`
-    : 'Статус тривоги невідомий — орієнтуйтеся на сирени';
+    : ALERT.away ? 'Ви поза Харківщиною: статус тривог дивіться в офіційному застосунку' : 'Статус тривоги невідомий — орієнтуйтеся на сирени';
 }
 const alertOn = () => ALERT.status === 'active';
 
@@ -133,7 +139,7 @@ function startGps() {
   POS.why = 'шукаємо сигнал…';
   POS.watch = navigator.geolocation.watchPosition(p => {
     const r = filter.check(p);
-    if (r.ok) { POS.ok = r.pos; POS.why = null; } else { POS.why = r.why; }
+    if (r.ok) { const first = !POS.ok; POS.ok = r.pos; POS.why = null; if (first) pollAlerts(); } else { POS.why = r.why; }   // перша позиція: чи діє тут статус тривог гри
     if (mapState.me && POS.ok) mapState.me.setLatLng([POS.ok.lat, POS.ok.lon]);
     else if (mapState.map && POS.ok) addMe();
   }, e => { POS.why = e.code === 1 ? 'доступ до геолокації заборонено' : 'сигнал недоступний'; }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
@@ -203,7 +209,7 @@ function renderMap() {
   const v = $('#view'); v.innerHTML = '';
   if (S.settings.list) return renderNearby(v);
   const box = el('div', { id: 'map', role: 'region', 'aria-label': 'Мапа Харкова з Хранителями пам’яток' }); v.append(box);
-  const m = L.map(box, { zoomControl: false, attributionControl: true }).setView([49.997, 36.231], 14);
+  const h0 = here(), m = L.map(box, { zoomControl: false, attributionControl: true }).setView(awayFromKharkiv() ? [h0.lat, h0.lon] : [49.997, 36.231], 14);
   addBaseLayer(m, box);
   L.control.zoom({ position: 'topright' }).addTo(m);
   mapState.map = m; mapState.me = null; mapState.layer = L.layerGroup().addTo(m);
@@ -329,12 +335,13 @@ function openPlace(p) {
     }
     b.append(el('button', { class: 'btn ghost block', style: 'margin-top:8px', onclick: () => showWay(p) }, 'Як дійти тротуарами'));
     if (got) b.append(el('button', { class: 'btn ghost block', style: 'margin-top:8px', onclick: () => shareCard(p) }, ic('share'), 'Поділитися листівкою'));
+    if (p.far) b.append(el('p', { class: 'small warn' }, 'Місце поза Харковом: статус тривог і укриття гри тут не діють. Стежте за тривогами в офіційному застосунку.'));
     b.append(el('div', { class: 'links' }, el('span', { class: 'small muted' }, 'Подивитися заздалегідь:'), ...placeLinks(p)));
   });
 }
 // Посилання Google Maps URLs (без ключа API): мапа, панорама Street View, пошук у Вікіпедії.
 function placeLinks(p) {
-  const ll = `${p.lat},${p.lon}`, q = encodeURIComponent(p.name.replace(/\s*\(.*\)/, '') + ' Харків');
+  const ll = `${p.lat},${p.lon}`, q = encodeURIComponent(p.name.replace(/\s*\(.*\)/, '') + (p.far ? '' : ' Харків'));
   const a = (href, text, ev) => el('a', { href, target: '_blank', rel: 'noopener', class: 'chip', onclick: () => ev && event(ev) }, text);
   return [a(`https://www.google.com/maps/search/?api=1&query=${ll}`, 'Google Maps'),
     a(`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${ll}`, 'Street View', 'streetview'),
@@ -438,8 +445,10 @@ async function verify(p, via) {
     } }, 'Перевірити код')));
     if ('NDEFReader' in window) b.append(el('button', { class: 'btn alt block', onclick: () => scanNfc(p) }, '📶 Прикласти телефон до NFC-мітки'));
     else b.append(el('p', { class: 'small muted' }, 'На iPhone (XS і новіших) досить піднести телефон до значка NFC на табличці — гра відкриється сама.'));
-    b.append(el('button', { class: 'btn ghost block', onclick: () => {
+    b.append(el('button', { class: 'btn ghost block', onclick: async e => {
+      // Перше натискання вмикає GPS: чекаємо на позицію до 10 с, а не просимо натиснути ще раз.
       startGps();
+      if (!POS.ok) { const btn = e.currentTarget; btn.disabled = true; btn.textContent = 'Шукаю GPS…'; for (let i = 0; i < 20 && !POS.ok; i++) await new Promise(r => setTimeout(r, 500)); btn.disabled = false; btn.textContent = '📡 Перевірити за GPS'; }
       if (!POS.ok) return toast(`GPS: ${POS.why || 'немає сигналу'}. Скористайтеся QR або кодом.`, 4000);
       const d = dist(POS.ok, p);
       if (d <= p.radius + Math.min(POS.ok.acc, 60)) { closeSheet(); success(p, 'gps'); } else toast(`Ви за ${fmtDist(d)} від місця. Підійдіть ближче.`);
@@ -492,6 +501,16 @@ function success(p, via) {
 function openShelter(focusId) {
   const pos = here();
   const list = D.shelters.map(s => ({ s, d: pos ? dist(pos, s) : null, br: pos ? bearing(pos, s) : null })).sort((a, b) => (a.d ?? 1e9) - (b.d ?? 1e9));
+  if (awayFromKharkiv()) return sheet(b => {
+    // Укриття гри — лише станції харківського метро: за кілометри від них список шкодив би, а не допомагав.
+    b.append(el('h1', {}, 'Укриття поруч'),
+      el('div', { class: 'paused' }, 'Ви не в Харкові, а гра знає укриття лише в Харкові.'),
+      el('ul', { class: 'small' },
+        el('li', {}, 'Під час тривоги йдіть до найближчого укриття за знаками «Укриття» або вказівками працівників.'),
+        el('li', {}, 'Статус тривоги й мапу укриттів дивіться в офіційних застосунках, наприклад «Повітряна тривога», або на мапі укриттів вашої громади.'),
+        el('li', {}, 'Екстрені служби: 112 (або 101 — рятувальники).')),
+      el('p', { class: 'small muted' }, 'Сама на паузу гра стає лише на Харківщині; в іншому регіоні зупиніться самі, якщо лунає сирена.'));
+  });
   sheet(b => {
     b.append(el('h1', {}, alertOn() ? 'Тривога: найближчі укриття' : 'Укриття поруч'));
     if (alertOn()) b.append(el('div', { class: 'paused' }, 'Нарахування балів за рух на паузі. Ідіть до укриття; гра почекає.'));
@@ -846,6 +865,7 @@ function mergePacks() {
   D.places = [...D.base.places, ...PACKS.list.flatMap(x => x.pack.places)];
   D.routes = [...D.base.routes, ...PACKS.list.flatMap(x => x.pack.routes)];
   D.sets = [...D.base.sets, ...PACKS.list.flatMap(x => x.pack.sets)];
+  filter.setAreas([CFG.CITY_BOUNDS, ...PACKS.list.map(x => boxAround(x.pack.places))]);
 }
 function savePacks() { try { localStorage.setItem(PKEY, JSON.stringify(PACKS.list)); } catch { toast('Не вистачає місця в пам’яті браузера для маршруту'); } mergePacks(); save(); }
 async function papa() { if (!window.Papa) await loadScript('vendor/papaparse.min.js'); return window.Papa; }
@@ -944,6 +964,10 @@ async function boot() {
   catch { return bootFailed(); }
   D = { places: pl.places, routes: ro.routes, shelters: sh.shelters, sets: se.sets, audio: null, shNote: sh.note };
   loadPacks();
+  // Є маршрут в іншому місті або людина вже грала там: якщо дозвіл на геолокацію вже дано, одразу вмикаємо GPS,
+  // щоб не показувати харківську тривогу людині в іншому регіоні.
+  if (PACKS.list.some(x => x.pack.places.some(p => p.far)) || (S.anchor && !inBox(CFG.CITY_BOUNDS, S.anchor.lat, S.anchor.lon)))
+    navigator.permissions?.query({ name: 'geolocation' }).then(r => r.state === 'granted' && startGps()).catch(() => {});
   fetch('data/audio-files.json').then(r => r.json()).then(a => { D.audio = a; }).catch(() => {});
   save();   // перерахувати XP за новими правилами (міграція старих збережень)
   hdr(); paintAlert(); nav();

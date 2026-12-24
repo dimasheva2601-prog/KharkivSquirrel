@@ -8,6 +8,8 @@ window.HB_CONFIG = {
   // Створення: Google Cloud Console → APIs & Services → Credentials → OAuth client ID (Web), джерело — адреса GitHub Pages.
   GOOGLE_CLIENT_ID: "",
   ALERTS_REGION: "Харківська область",
+  // Приблизні межі Харківської області: поза ними статус тривог гри не показуємо (там він чужий) — лише «невідомо» й поради.
+  ALERTS_AREA: { minLat: 48.85, maxLat: 50.45, minLon: 35.25, maxLon: 38.2 },
   POLL_SECONDS: 15,
   // Пішохідні й автомобільні маршрути (OSRM на даних OpenStreetMap, сервери FOSSGIS).
   ROUTER: {
