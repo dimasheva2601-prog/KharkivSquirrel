@@ -1,0 +1,50 @@
+# Раз на тиждень (або вручну) імпортер збирає укриття Харкова з OpenStreetMap
+# і, за бажанням, з CSV відкритих даних громади, а потім відкриває PR.
+# У гру дані потрапляють лише після того, як модератор перегляне PR і злиє його.
+name: Укриття — імпорт для перевірки
+on:
+  workflow_dispatch:
+    inputs:
+      csv_url:
+        description: 'Посилання на CSV відкритих даних про захисні споруди (необов’язково)'
+        required: false
+      csv_source:
+        description: 'Назва джерела CSV (напр. «Харківська міська рада, відкриті дані»)'
+        required: false
+        default: 'Відкриті дані громади (захисні споруди)'
+  schedule:
+    - cron: '17 3 * * 1'
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Завантажити CSV відкритих даних
+        if: ${{ inputs.csv_url != '' && inputs.csv_url != null }}
+        env: { CSV_URL: '${{ inputs.csv_url }}' }
+        run: |
+          case "$CSV_URL" in https://data.gov.ua/*|https://*.gov.ua/*|https://data.city.kharkiv.ua/*) ;; *) echo "Дозволено лише урядові домени gov.ua"; exit 1;; esac
+          curl -fsSL --max-filesize 20000000 "$CSV_URL" -o /tmp/shelters.csv
+      - name: Імпорт
+        env: { CSV_SOURCE: '${{ inputs.csv_source }}' }
+        run: |
+          ARGS="--osm-fetch"
+          [ -f /tmp/shelters.csv ] && ARGS="$ARGS --csv /tmp/shelters.csv --csv-source \"${CSV_SOURCE:-Відкриті дані громади}\""
+          eval python3 tools/import_shelters.py $ARGS | tee /tmp/report.txt
+      - name: Перевірити дані
+        run: node --test tests/data.test.mjs
+      - name: Відкрити PR
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          git diff --quiet data/shelters.json && { echo "Змін немає"; exit 0; }
+          B="shelters/import-$(date +%Y%m%d-%H%M)"
+          git config user.name "shelters-bot"; git config user.email "actions@github.com"
+          git switch -c "$B"; git add data/shelters.json; git commit -m "Укриття: імпорт з відкритих джерел ($(date +%F))"; git push origin "$B"
+          { echo "Автоматичний імпорт укриттів. **Перед злиттям модератор перевіряє:**"; echo
+            echo "- вибірково 5–10 нових точок на мапі (вхід, вивіска «Укриття»);"
+            echo "- що немає приватних або зачинених для всіх об’єктів;"
+            echo "- що в кожного запису є джерело й дата."; echo; echo '```'; cat /tmp/report.txt; echo '```'; } > /tmp/body.md
+          gh pr create --title "Укриття: імпорт $(date +%F)" --body-file /tmp/body.md --label "укриття" || gh pr create --title "Укриття: імпорт $(date +%F)" --body-file /tmp/body.md

@@ -41,6 +41,10 @@ test('кожна пам’ятка входить хоча б в один мар
 });
 test('укриття мають джерело й дату перевірки, і поруч із кожною пам’яткою центру є укриття до 1,5 км', () => {
   for (const s of shelters) { assert.ok(s.source && s.checked, s.name); assert.ok(inCity(s)); }
+  const TYPES = ['metro', 'civil', 'dual', 'simple', 'venue'];
+  for (const s of shelters) assert.ok(TYPES.includes(s.type), `${s.id}: невідомий тип ${s.type}`);
+  assert.equal(new Set(shelters.map(s => s.id)).size, shelters.length, 'id укриттів повторюються');
+  assert.ok(!/^(Станції метро|Укриття — станції)/.test(J('shelters.json').note), 'опис зводить укриття до метро');
   for (const p of places.filter(p => p.id !== 'park')) {
     const m = Math.min(...shelters.map(s => dist(s, p)));
     assert.ok(m < 1500, `${p.id}: найближче укриття ${Math.round(m)} м`);

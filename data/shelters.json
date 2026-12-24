@@ -1,5 +1,5 @@
 {
- "note": "Станції метро, які місто використовує як укриття. Координати — центр станції; вхід шукайте за знаком «М». Перед прогулянкою звіряйте з офіційною мапою укриттів міста.",
+ "note": "Укриття різних типів: станції метро, захисні споруди (сховища, протирадіаційні укриття), споруди подвійного призначення, найпростіші укриття (підвали, паркінги) і заклади з укриттям (кафе, культурні простори, магазини). Кожен запис має джерело й дату перевірки. Ручно перевірені записи позначено curated; решту імпортує tools/import_shelters.py з відкритих даних громад і OpenStreetMap, а модератор перевіряє через PR. Підвали житлових будинків бувають зачинені — майте запасний варіант.",
  "updated": "2026-12-23",
  "shelters": [
   {
@@ -11,7 +11,10 @@
    "access": "сходи, ескалатор",
    "hint": "Вхід з майдану Конституції, біля Історичного музею",
    "source": "Wikipedia: Maidan Konstytutsii (Kharkiv Metro)",
-   "checked": "2026-12-23"
+   "checked": "2026-12-23",
+   "curated": true,
+   "origin": "curated",
+   "accessible": null
   },
   {
    "id": "m_ist",
@@ -22,7 +25,10 @@
    "access": "сходи",
    "hint": "Перехід зі станції «Майдан Конституції»",
    "source": "travel.sygic.com / Wikipedia",
-   "checked": "2026-12-23"
+   "checked": "2026-12-23",
+   "curated": true,
+   "origin": "curated",
+   "accessible": null
   },
   {
    "id": "m_univ",
@@ -33,7 +39,10 @@
    "access": "сходи",
    "hint": "Під майданом Свободи, вхід біля Каразінського університету",
    "source": "Wikipedia: Universytet (Kharkiv Metro)",
-   "checked": "2026-12-23"
+   "checked": "2026-12-23",
+   "curated": true,
+   "origin": "curated",
+   "accessible": null
   },
   {
    "id": "m_derzh",
@@ -44,7 +53,10 @@
    "access": "сходи",
    "hint": "Майдан Свободи, ближче до вулиці Сумської",
    "source": "Wikipedia: Derzhprom (Kharkiv Metro)",
-   "checked": "2026-12-23"
+   "checked": "2026-12-23",
+   "curated": true,
+   "origin": "curated",
+   "accessible": null
   },
   {
    "id": "m_bek",
@@ -55,7 +67,10 @@
    "access": "сходи",
    "hint": "Вихід на вулицю Пушкінську",
    "source": "Wikipedia: Arkhitektora Beketova (Kharkiv Metro)",
-   "checked": "2026-12-23"
+   "checked": "2026-12-23",
+   "curated": true,
+   "origin": "curated",
+   "accessible": null
   }
  ]
 }

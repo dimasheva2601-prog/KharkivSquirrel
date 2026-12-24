@@ -94,6 +94,27 @@ const nm = p => S.settings.lang === 'en' && p.name_en ? p.name_en : p.name;
 // Поле запису мовою інтерфейсу: f(p, 'text') → p.text_en англійською, якщо переклад є.
 const f = (x, k) => (S.settings.lang === 'en' && x[k + '_en']) || x[k];
 
+// Типи укриттів: літера на мапі + назва (колір не єдиний носій змісту).
+const SHT = {
+  metro: ['М', 'Метро'], civil: ['С', 'Захисна споруда (сховище, ПРУ)'], dual: ['Д', 'Споруда подвійного призначення'],
+  simple: ['П', 'Найпростіше укриття (підвал, паркінг)'], venue: ['З', 'Заклад з укриттям (кафе, культурний простір, магазин)'],
+};
+const sht = s => SHT[s.type] || SHT.simple;
+const SH_NOTE = {
+  simple: 'Підвали житлових будинків бувають зачинені на замок (так показав моніторинг Омбудсмана в Харкові, 2025) — майте запасний варіант.',
+  venue: 'Заклад може бути зачинений або пускати лише відвідувачів — зважайте на години роботи.',
+  dual: 'У мирний час тут працює інша установа: вхід може бути через неї.',
+};
+// Укриттів у місті тисячі: на мапу — не більше n найближчих до людини (або до центру мапи).
+function nearShelters(n) {
+  if (D.shelters.length <= n) return D.shelters;
+  const c = here() || { lat: 49.997, lon: 36.231 };
+  return D.shelters.map(s => [dist(c, s), s]).sort((a, b) => a[0] - b[0]).slice(0, n).map(x => x[1]);
+}
+// Найближче відоме укриття далі за 3 км — список гри тут не допоможе (інше місто або укриття цього району ще не внесено).
+const NEAR_LIMIT = 3000;
+const noShelterNear = () => { const h = here(); return !!h && !D.shelters.some(s => dist(h, s) <= NEAR_LIMIT); };
+
 // Де людина зараз (GPS або останнє підтверджене місце): чи діють тут укриття й статус тривог гри.
 const awayFromKharkiv = () => { const h = here(); return !!h && !inBox(CFG.CITY_BOUNDS, h.lat, h.lon); };
 const outsideAlertArea = () => { const h = here(); return !!h && !!CFG.ALERTS_AREA && !inBox(CFG.ALERTS_AREA, h.lat, h.lon); };
@@ -226,7 +247,7 @@ function renderMap() {
       .addTo(mapState.layer).on('click', () => openPlace(p));
   }
   // Шар укриттів: вмикає користувач, а під час тривоги — завжди, навіть якщо шар вимкнено.
-  if (alertOn() || S.settings.shelters) for (const s of D.shelters) L.marker([s.lat, s.lon], { icon: L.divIcon({ className: '', html: '<div class="pin sh">М</div>', iconSize: [44, 44], iconAnchor: [22, 22] }), title: s.name }).addTo(mapState.layer).on('click', () => openShelter(s.id));
+  if (alertOn() || S.settings.shelters) for (const s of nearShelters(300)) L.marker([s.lat, s.lon], { icon: L.divIcon({ className: '', html: `<div class="pin sh t-${SHT[s.type] ? s.type : 'simple'}">${sht(s)[0]}</div>`, iconSize: [44, 44], iconAnchor: [22, 22] }), title: `${sht(s)[1]}: ${s.name}`, alt: `${sht(s)[1]}: ${s.name}`, keyboard: true }).addTo(mapState.layer).on('click', () => openShelter(s.id));
   if (S.route) drawActiveRoute();
   addMe();
   const bar = el('div', { class: 'mapbar' });
@@ -266,13 +287,13 @@ function renderNearby(v) {
   const pos = here(), w = el('div', { class: 'pad' }), rows = [];
   w.append(el('h1', {}, 'Поруч'), el('p', { class: 'small muted' }, pos ? (POS.ok ? 'Відстані від вашої позиції за GPS.' : 'Відстані від опорної точки — останнього підтвердженого місця.') : 'Позиція невідома: увімкніть GPS або підтвердіть будь-яке місце QR-кодом.'));
   const item = (x, kind) => ({ x, kind, d: pos ? dist(pos, x) : null, br: pos ? bearing(pos, x) : null });
-  if (alertOn() || S.settings.shelters) rows.push(...D.shelters.map(s => item(s, 'sh')));
+  if (alertOn() || S.settings.shelters) rows.push(...nearShelters(15).map(s => item(s, 'sh')));
   rows.push(...D.places.map(p => item(p, 'pl')));
   rows.sort((a, b) => (alertOn() ? (a.kind === 'sh' ? 0 : 1) - (b.kind === 'sh' ? 0 : 1) : 0) || (a.d ?? 1e9) - (b.d ?? 1e9));
   const ul = el('ul', { class: 'near' });
   for (const r of rows) {
     const got = r.kind === 'pl' && S.cards[r.x.id];
-    const name = r.kind === 'sh' ? `Укриття: ${r.x.name}` : got ? nm(r.x) : `Невідомий Хранитель (${RAR[r.x.rarity]})`;
+    const name = r.kind === 'sh' ? `${sht(r.x)[1].split(' (')[0]}: ${r.x.name}` : got ? nm(r.x) : `Невідомий Хранитель (${RAR[r.x.rarity]})`;
     ul.append(el('li', {}, el('button', { class: 'row-btn', onclick: () => r.kind === 'sh' ? openShelter(r.x.id) : openPlace(r.x) },
       el('b', {}, name), el('span', { class: 'small muted' }, r.d != null ? `${fmtDist(r.d)} · ${compassWord(r.br)}` : 'відстань невідома'))));
   }
@@ -498,34 +519,50 @@ function success(p, via) {
 }
 
 // ---------- укриття ----------
-function openShelter(focusId) {
+function openShelter(focusId, opt = {}) {
   const pos = here();
-  const list = D.shelters.map(s => ({ s, d: pos ? dist(pos, s) : null, br: pos ? bearing(pos, s) : null })).sort((a, b) => (a.d ?? 1e9) - (b.d ?? 1e9));
-  if (awayFromKharkiv()) return sheet(b => {
-    // Укриття гри — лише станції харківського метро: за кілометри від них список шкодив би, а не допомагав.
+  if (noShelterNear()) return sheet(b => {
+    // Поруч немає жодного відомого укриття (інше місто або дані цього району ще не внесено) — список шкодив би, а не допомагав.
     b.append(el('h1', {}, 'Укриття поруч'),
-      el('div', { class: 'paused' }, 'Ви не в Харкові, а гра знає укриття лише в Харкові.'),
+      el('div', { class: 'paused' }, `Поруч (до ${fmtDist(NEAR_LIMIT)}) гра не знає жодного укриття.`),
       el('ul', { class: 'small' },
         el('li', {}, 'Під час тривоги йдіть до найближчого укриття за знаками «Укриття» або вказівками працівників.'),
         el('li', {}, 'Статус тривоги й мапу укриттів дивіться в офіційних застосунках, наприклад «Повітряна тривога», або на мапі укриттів вашої громади.'),
         el('li', {}, 'Екстрені служби: 112 (або 101 — рятувальники).')),
-      el('p', { class: 'small muted' }, 'Сама на паузу гра стає лише на Харківщині; в іншому регіоні зупиніться самі, якщо лунає сирена.'));
+      el('p', { class: 'small muted' }, 'Сама на паузу гра стає лише на Харківщині; в іншому регіоні зупиніться самі, якщо лунає сирена.'),
+      el('button', { class: 'btn ghost block', onclick: () => { closeSheet(); go('me'); setTimeout(() => $('#suggest')?.scrollIntoView(), 50); } }, 'Запропонувати укриття'));
   });
+  const types = Object.keys(SHT).filter(t => D.shelters.some(s => (s.type || 'simple') === t));
+  const want = opt.type || 'all', acc = !!opt.acc;
+  const all = D.shelters.filter(s => (want === 'all' || (s.type || 'simple') === want) && (!acc || s.accessible === true));
+  // Найближчі 25: укриттів у місті тисячі, а людині під час тривоги потрібні кілька найближчих.
+  const list = all.map(s => ({ s, d: pos ? dist(pos, s) : null, br: pos ? bearing(pos, s) : null })).sort((a, b) => (a.d ?? 1e9) - (b.d ?? 1e9)).slice(0, 25);
   sheet(b => {
     b.append(el('h1', {}, alertOn() ? 'Тривога: найближчі укриття' : 'Укриття поруч'));
     if (alertOn()) b.append(el('div', { class: 'paused' }, 'Нарахування балів за рух на паузі. Ідіть до укриття; гра почекає.'));
     if (!pos) b.append(el('p', { class: 'muted' }, 'Позиція невідома (GPS глушать?). Нижче — укриття центру; оберіть те, назву якого бачите на вказівниках, або увімкніть GPS.'));
     else if (!POS.ok) b.append(el('p', { class: 'muted small' }, 'Відстані від опорної точки — останнього місця, яке ви підтвердили. Список працює без інтернету.'));
+    if (types.length > 1) b.append(el('div', { class: 'chips', role: 'group', 'aria-label': 'Тип укриття' },
+      [['all', 'Усі'], ...types.map(t => [t, SHT[t][1].split(' (')[0]])].map(([t, n]) => el('button', { class: 'chip', 'aria-pressed': String(t === want), onclick: () => openShelter(focusId, { type: t, acc }) }, n)),
+      el('button', { class: 'chip', 'aria-pressed': String(acc), onclick: () => openShelter(focusId, { type: want, acc: !acc }) }, '♿ Без сходів')));
+    if (!list.length) b.append(el('p', { class: 'paused' }, 'Таких укриттів поруч немає. Зніміть фільтр.'));
     const arrow = el('div', { class: 'arr' }), cmp = el('div', { class: 'compass', 'aria-hidden': 'true' }, arrow);
-    if (pos && list[0].br != null) { b.append(cmp, el('p', { class: 'small muted', style: 'text-align:center' }, `Найближче: ${list[0].s.name} — ${fmtDist(list[0].d)} на ${compassWord(list[0].br)}`)); followCompass(arrow, list[0].br); }
+    if (pos && list[0]?.br != null) { b.append(cmp, el('p', { class: 'small muted', style: 'text-align:center' }, `Найближче: ${list[0].s.name} — ${fmtDist(list[0].d)} на ${compassWord(list[0].br)}`)); followCompass(arrow, list[0].br); }
     for (const { s, d } of list) {
-      b.append(el('div', { class: 'card' }, el('b', {}, s.name), el('p', { class: 'small' }, s.hint, d != null ? ` · ${fmtDist(d)}` : ''),
+      const [letter, tname] = sht(s), note = SH_NOTE[s.type];
+      const accTxt = s.accessible === true ? '♿ доступне без сходів' : s.accessible === false ? 'є сходи без пандуса' : 'доступність невідома';
+      b.append(el('div', { class: 'card shelter' + (s.id === focusId ? ' focus' : '') },
+        el('div', { class: 'shead' }, el('span', { class: `shb t-${SHT[s.type] ? s.type : 'simple'}`, 'aria-hidden': 'true' }, letter), el('div', {}, el('b', {}, s.name), el('span', { class: 'small muted' }, tname))),
+        el('p', { class: 'small' }, [s.address, s.hint].filter(Boolean).join(' · ') || null, d != null ? ` · ${fmtDist(d)}` : ''),
+        el('p', { class: 'small' }, [s.hours ? `Години: ${s.hours}` : null, accTxt].filter(Boolean).join(' · ')),
+        note ? el('p', { class: 'small warn' }, note) : null,
         el('p', { class: 'src' }, `Джерело: ${s.source} · перевірено ${s.checked}`),
         el('div', { class: 'row' }, el('button', { class: 'btn', onclick: () => showWay(s, true) }, 'Маршрут'),
           alertOn() ? el('button', { class: 'btn alt', onclick: () => inShelter() }, 'Я в укритті') : null)));
     }
+    if (all.length > list.length) b.append(el('p', { class: 'small muted' }, `Показано ${list.length} найближчих з ${all.length}.`));
     b.append(el('p', { class: 'small muted' }, D.shNote));
-    b.append(el('button', { class: 'btn ghost block', onclick: () => { closeSheet(); go('me'); setTimeout(() => $('#suggest')?.scrollIntoView(), 50); } }, 'Запропонувати оновлення даних'));
+    b.append(el('button', { class: 'btn ghost block', onclick: () => { closeSheet(); go('me'); setTimeout(() => $('#suggest')?.scrollIntoView(), 50); } }, 'Запропонувати укриття або оновлення'));
   });
 }
 function followCompass(arrow, target) {
@@ -732,7 +769,7 @@ function renderMe() {
     sw('list', 'Список поруч замість мапи'), sw('shelters', 'Завжди показувати укриття на мапі'),
     sw('drill', 'Навчальна тривога (тренування)', () => pollAlerts())));
   w.append(el('h2', {}, 'Збереження прогресу'), saveCard());
-  w.append(el('h2', { id: 'suggest' }, 'Дані про укриття'), el('div', { class: 'card small' }, 'Мешканці пропонують оновлення (фото входу, «відчинено/зачинено», пандус), модератори-волонтери перевіряють їх у спільній таблиці, а застосунок показує лише перевірене — з джерелом і датою. Пропозицію можна надіслати через форму проєкту на GitHub (Issues).'));
+  w.append(el('h2', { id: 'suggest' }, 'Дані про укриття'), suggestCard());
   w.append(el('h2', {}, 'Про проєкт'), el('div', { class: 'card small' },
     el('img', { src: 'img/lockup.svg', alt: 'Харківська Білочка', style: 'width:100%;max-width:320px' }),
     el('p', {}, 'Автор: Дмитро Шевченко, учень 10-Б класу КЗ «Харківський ліцей № 65 Харківської міської ради».'),
@@ -746,6 +783,24 @@ function renderMe() {
 // ---------- старт ----------
 // Посилання з таблички (QR — камерою, NFC — дотиком: на мітці те саме посилання з &v=n) або ?location=<id>.
 // Працює і під час запуску, і коли застосунок уже відкритий (подія hashchange).
+// Пропозиція укриття: форма на GitHub (Issues) з уже заповненими координатами. Модератор перевіряє на місці й додає через PR —
+// у гру потрапляє лише перевірене, з джерелом і датою.
+function suggestCard() {
+  const box = el('div', { class: 'card small' }, el('p', {}, 'Знаєте укриття, якого немає в грі (підвал, паркінг, кафе чи культурний простір з укриттям) — або дані застаріли? Запропонуйте: модератори-волонтери перевірять і додадуть із джерелом і датою.'));
+  const type = el('select', { id: 'sgtype', 'aria-label': 'Тип укриття' }, Object.entries(SHT).map(([k, [, n]]) => el('option', { value: k }, n)));
+  const name = el('input', { type: 'text', id: 'sgname', placeholder: 'Назва або адреса', 'aria-label': 'Назва або адреса укриття', maxlength: 120 });
+  box.append(el('label', { class: 'lbl', for: 'sgtype' }, 'Тип'), type, el('label', { class: 'lbl', for: 'sgname' }, 'Назва або адреса'), name,
+    el('button', { class: 'btn alt block', style: 'margin-top:8px', onclick: () => {
+      const h = here(), body = [`Тип: ${SHT[type.value][1]}`, `Назва / адреса: ${name.value.trim()}`, h ? `Координати (${POS.ok ? 'GPS' : 'останнє підтверджене місце'}): ${h.lat.toFixed(5)}, ${h.lon.toFixed(5)}` : 'Координати: невідомі',
+        'Вхід (де, як позначено):', 'Цілодобово чи за розкладом:', 'Без сходів / пандус / ліфт:', 'Джерело або фото вивіски:'].join('\n');
+      const u = new URL('https://github.com/dimasheva2601-prog/KharkivSquirrel/issues/new');
+      u.searchParams.set('template', 'shelter.yml'); u.searchParams.set('title', `Укриття: ${name.value.trim() || SHT[type.value][1]}`); u.searchParams.set('details', body);
+      if (APP) location.href = u.toString(); else window.open(u.toString(), '_blank', 'noopener');
+    } }, 'Запропонувати на GitHub'),
+    el('p', { class: 'muted' }, 'Потрібен акаунт GitHub. Координати беруться з вашої позиції лише в цю форму; гра їх нікуди не надсилає сама.'));
+  return box;
+}
+
 // ---------- збереження: файл і Google Диск (AppDataFolder) ----------
 function applyImported(data) {
   const clean = P.sanitize(data, D.places, ACH.map(a => a[0]));
