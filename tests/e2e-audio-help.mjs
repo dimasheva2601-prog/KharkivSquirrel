@@ -1,0 +1,130 @@
+// Аудіогід (MP3 від нейромережі), інструкції, підказки, стійкість до збоїв. Екран 360 px.
+import { spawn } from 'node:child_process';
+import { createRequire } from 'node:module';
+import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
+
+const require = createRequire(import.meta.url);
+const need = m => { try { return require('/opt/npm-tools/node_modules/' + m); } catch { return require(m); } };
+const pw = need('playwright');
+const ROOT = new URL('..', import.meta.url).pathname, PORT = 8795, U = `http://localhost:${PORT}/`;
+const OUT = ROOT + 'tests/out/'; mkdirSync(OUT, { recursive: true });
+const AXE = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
+const srv = spawn('python3', ['-m', 'http.server', String(PORT)], { cwd: ROOT, stdio: 'ignore' });
+await new Promise(r => setTimeout(r, 900));
+const results = [];
+const check = async (name, fn) => {
+  try { await fn(); results.push({ name, ok: true }); console.log('✔', name); }
+  catch (e) { results.push({ name, ok: false, err: String(e.message).slice(0, 400) }); console.log('✘', name, '—', String(e.message).split('\n')[0]); }
+};
+const assert = (c, m) => { if (!c) throw new Error(m); };
+const b = await pw.chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
+const T0 = Date.now() - 86400000;
+async function mk(state, setup) {
+  const ctx = await b.newContext({ viewport: { width: 360, height: 780 }, locale: 'uk-UA' }); ctx.setDefaultTimeout(5000);
+  await ctx.route(/tile\.openstreetmap|routing\.openstreetmap|basemaps\.cartocdn|google\.com|wikipedia/, r => r.abort());
+  if (setup) await setup(ctx);
+  if (state !== undefined) await ctx.addInitScript(s => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('hb.state.v1', s); sessionStorage.setItem('seeded', 1); } }, typeof state === 'string' ? state : JSON.stringify(state));
+  const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+  const media = []; p.on('request', r => { if (r.url().includes('/audio/')) media.push(r.url().replace(U, '')); });
+  return { ctx, p, errs, media };
+}
+const st = p => p.evaluate(() => JSON.parse(localStorage.getItem('hb.state.v1')));
+const close = async p => { for (let i = 0; i < 3 && await p.$('#sheet:not([hidden])'); i++) { await p.click('.sheet .x').catch(() => {}); await p.waitForTimeout(200); } };
+const NOTIPS = { map: 1, routes: 1, camera: 1, cards: 1, me: 1 };
+const openDerzh = async p => { await p.click('nav button:nth-child(4)'); await p.click('.kcard >> nth=6'); await p.waitForTimeout(300); };
+
+await check('Аудіогід: MP3 від нейромережі грає, пауза, швидкість 1,25×, перемотування, текст для читання', async () => {
+  const { ctx, p, errs, media } = await mk({ cards: { derzh: { t: T0, via: 'qr' } }, ach: {}, settings: {}, tips: NOTIPS });
+  await p.goto(U); await p.waitForTimeout(800); await close(p); await openDerzh(p);
+  assert(/Озвучено нейромережею \(ШІ\): Piper TTS/.test(await p.textContent('.player')), 'немає позначки про ШІ-озвучення');
+  await p.click('.player button:has-text("Слухати")'); await p.waitForTimeout(1800);
+  assert(media.some(m => m.endsWith('audio/uk/derzh.mp3')), 'не запитано audio/uk/derzh.mp3: ' + media.join(','));
+  const t1 = await p.evaluate(() => document.querySelector('.player .small').textContent);
+  assert(/^0:0[1-9] \/ 0:3\d$/.test(t1), 'час не йде: ' + t1);
+  await p.click('.player .chip'); assert(await p.textContent('.player .chip') === '1.25×', 'швидкість');
+  await p.click('.player button:has-text("Пауза")'); await p.waitForTimeout(300); assert(/Слухати/.test(await p.textContent('.player .btn')), 'пауза не спрацювала');
+  await p.fill('.player input[type=range]', '20'); await p.dispatchEvent('.player input[type=range]', 'input');
+  await p.click('.player button:has-text("Слухати")'); await p.waitForTimeout(600);
+  assert(/^0:2\d/.test(await p.evaluate(() => document.querySelector('.player .small').textContent)), 'перемотування не спрацювало');
+  await p.click('.player summary'); assert(/Держпрому/.test(await p.textContent('.player details p')), 'немає тексту');
+  assert((await st(p)).ach.audio, 'немає досягнення «Слухач»');
+  await close(p); await p.waitForTimeout(300);
+  assert(await p.evaluate(() => [...document.querySelectorAll('audio')].every(a => a.paused)), 'аудіо грає після закриття картки');
+  await p.screenshot({ path: OUT + 'a1_player.png' }); assert(!errs.length, errs.join('|')); await ctx.close();
+});
+await check('Англійська: аудіогід англійським голосом (audio/en)', async () => {
+  const { ctx, p, media } = await mk({ cards: { derzh: { t: T0, via: 'qr' } }, ach: {}, settings: { lang: 'en' }, tips: NOTIPS });
+  await p.goto(U); await p.waitForTimeout(800); await close(p); await openDerzh(p);
+  await p.click('.player .btn'); await p.waitForTimeout(1200);
+  assert(media.some(m => m.endsWith('audio/en/derzh.mp3')), media.join(',')); assert(/en-gb-alan/.test(await p.textContent('.player')), 'голос');
+  await ctx.close();
+});
+await check('Без аудіофайла (немає мережі й кешу) — повідомлення й голос телефона', async () => {
+  const { ctx, p, errs } = await mk({ cards: { derzh: { t: T0, via: 'qr' } }, ach: {}, settings: {}, tips: NOTIPS }, ctx => ctx.route(/\/audio\//, r => r.abort()));
+  await p.goto(U); await p.waitForTimeout(800); await close(p); await openDerzh(p);
+  await p.click('.player .btn'); await p.waitForTimeout(800);
+  assert(/голос телефона/.test(await p.textContent('#toast')), 'немає повідомлення: ' + await p.textContent('#toast'));
+  assert(!errs.length, errs.join('|')); await ctx.close();
+});
+await check('Прослуханий аудіогід зберігається й грає без інтернету (service worker)', async () => {
+  const { ctx, p } = await mk({ cards: { derzh: { t: T0, via: 'qr' } }, ach: {}, settings: {}, tips: NOTIPS });
+  await p.goto(U); await p.waitForTimeout(800); await p.evaluate(async () => { await navigator.serviceWorker.ready; });
+  await p.reload(); await p.waitForTimeout(1000); await close(p); await openDerzh(p);
+  await p.click('.player .btn'); await p.waitForTimeout(2000); await close(p);
+  await p.waitForFunction(async () => (await (await caches.open('hb-audio')).keys()).length > 0, null, { timeout: 5000 });
+  await ctx.setOffline(true); await p.reload(); await p.waitForTimeout(1200); await close(p); await openDerzh(p);
+  await p.click('.player .btn'); await p.waitForTimeout(1500);
+  assert(!/недоступний/.test(await p.textContent('#toast')), 'без мережі не грає з кешу');
+  assert(/Пауза/.test(await p.textContent('.player .btn')), 'не грає'); await ctx.close();
+});
+await check('«Як грати»: кнопка «?» у шапці, 7 кроків і 6 питань, відповіді розгортаються', async () => {
+  const { ctx, p } = await mk({ cards: {}, ach: {}, settings: {}, tips: NOTIPS });
+  await p.goto(U); await p.waitForTimeout(700); await close(p);
+  await p.click('#help'); await p.waitForTimeout(300);
+  assert((await p.$$('.help li')).length === 7 && (await p.$$('.faq')).length === 6, 'не той вміст');
+  await p.click('.faq >> nth=0 >> summary'); assert(await p.$eval('.faq', d => d.open), 'не розгорнулось');
+  await p.addScriptTag({ content: AXE });
+  const v = await p.evaluate(async () => (await axe.run('#sheet', { runOnly: ['wcag2a', 'wcag2aa'] })).violations.filter(x => ['serious', 'critical'].includes(x.impact)).map(x => x.id));
+  assert(!v.length, 'axe: ' + v.join(',')); await p.screenshot({ path: OUT + 'a2_help.png' }); await ctx.close();
+});
+await check('Новачок: вступ має кнопку «Як грати — коротко»', async () => {
+  const { ctx, p } = await mk();
+  await p.goto(U); await p.waitForTimeout(800);
+  await p.click('.sheet button:has-text("Як грати")'); await p.waitForTimeout(300);
+  assert((await p.$$('.help li')).length === 7, 'не відкрилось'); await ctx.close();
+});
+await check('Підказки: одна на кожній вкладці при першому відкритті, «Зрозуміло» ховає назавжди', async () => {
+  const { ctx, p } = await mk({ cards: {}, ach: {}, settings: {} });
+  await p.goto(U); await p.waitForTimeout(800); await close(p);
+  for (const n of [2, 3, 4, 5]) { await p.click(`nav button:nth-child(${n})`); await p.waitForTimeout(250); assert(await p.$('.tip'), 'немає підказки на вкладці ' + n); }
+  await p.click('.tip .x2'); await p.reload(); await p.waitForTimeout(800); await close(p);
+  await p.click('nav button:nth-child(5)'); await p.waitForTimeout(250); assert(!(await p.$('.tip')), 'підказка повернулась');
+  await p.click('nav button:nth-child(4)'); await p.waitForTimeout(250); assert(await p.$('.tip'), 'інші підказки зникли теж');
+  await p.screenshot({ path: OUT + 'a3_tip.png' }); await ctx.close();
+});
+await check('Непередбачена помилка: зрозуміле повідомлення, гра працює далі', async () => {
+  const { ctx, p } = await mk({ cards: {}, ach: {}, settings: {}, tips: NOTIPS });
+  await p.goto(U); await p.waitForTimeout(700); await close(p);
+  await p.evaluate(() => setTimeout(() => { throw new Error('тестова помилка'); }));
+  await p.waitForTimeout(300); assert(/прогрес збережено/.test(await p.textContent('#toast')), 'немає повідомлення');
+  await p.click('nav button:nth-child(2)'); await p.waitForTimeout(300); assert(/Маршрути/.test(await p.textContent('#view h1')), 'навігація зламалась'); await ctx.close();
+});
+await check('Перший запуск без даних (сервер недоступний) — екран «Спробувати ще раз», а не порожнеча', async () => {
+  const { ctx, p } = await mk(undefined, ctx => ctx.route(/data\/places\.json/, r => r.fulfill({ status: 500, body: '' })));
+  await p.goto(U); await p.waitForTimeout(900);
+  assert(/Не вдалося завантажити гру/.test(await p.textContent('#view')) && await p.$('#view button:has-text("Спробувати ще раз")'), 'немає екрана помилки');
+  await ctx.close();
+});
+await check('Зіпсоване збереження в браузері не ламає гру', async () => {
+  const { ctx, p, errs } = await mk('{"cards":[1,2],"ach":"x","days":"y","daily":null,"settings":5,"xp":"много"}');
+  await p.goto(U); await p.waitForTimeout(900); await close(p);
+  for (const n of [1, 2, 4, 5]) { await p.click(`nav button:nth-child(${n})`); await p.waitForTimeout(250); }
+  const s = await st(p); assert(!Array.isArray(s.cards) && Array.isArray(s.days) && typeof s.xp === 'number', JSON.stringify(s).slice(0, 200));
+  assert(!errs.length, errs.join('|')); await ctx.close();
+});
+
+await b.close(); srv.kill();
+const pass = results.filter(r => r.ok).length;
+writeFileSync(OUT + 'e2e-audio-help-result.json', JSON.stringify({ date: new Date().toISOString(), pass, total: results.length, results }, null, 1));
+console.log(`\n${pass}/${results.length} пройдено`);
+process.exit(pass === results.length ? 0 : 1);

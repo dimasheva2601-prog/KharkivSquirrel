@@ -1,0 +1,142 @@
+{
+ "voice": {
+  "uk": "Piper TTS · uk-lada-x-low",
+  "en": "Piper TTS · en-gb-alan-low"
+ },
+ "files": {
+  "uk": {
+   "blah": {
+    "src": "audio/uk/blah.mp3",
+    "sec": 32,
+    "text": "Привіт! Я Смугастик, Хранитель Благовіщенського собору. Собор будували з тисяча вісімсот вісімдесят восьмого до тисяча дев'ятсот першого року за проєктом харківського архітектора Михайла Ловцова. Червона цегла з білими смугами робить його впізнаваним з будь-якого боку центру. Колись іконостас виготовили з каррарського мармуру, а сьогодні це головний православний храм міста. А ось цікавинка: дзвіниця заввишки близько вісімдесяти метрів довго була однією з найвищих споруд Харкова."
+   },
+   "pokr": {
+    "src": "audio/uk/pokr.mp3",
+    "sec": 31,
+    "text": "Привіт! Я Барокова Білочка, Хранителька Покровського собору. Це найстаріша кам'яна споруда Харкова. Собор звели наприкінці сімнадцятого століття на території колишньої фортеці. Три верхи, поставлені в ряд, типові для дерев'яних храмів Слобожанщини, але тут їх повторили в камені. Поруч — Покровський монастир, з якого починалась історична частина міста. А ось цікавинка: собор старший за Санкт-Петербург, його завершили тисяча шістсот вісімдесят дев'ятого року."
+   },
+   "usp": {
+    "src": "audio/uk/usp.mp3",
+    "sec": 34,
+    "text": "Привіт! Я Дзвонарка, Хранителька Успенської дзвіниці. Класицистичну дзвіницю спорудили між тисяча вісімсот двадцять першим і тисяча вісімсот сорок четвертим роками на честь перемоги над Наполеоном. Майже два століття вона залишалась найвищою спорудою міста: її висота — понад вісімдесят дев'ять метрів. У самому соборі нині працює зал органної та камерної музики. А ось цікавинка: шпиль дзвіниці видно з багатьох районів міста, майже двісті років він був харківським орієнтиром."
+   },
+   "nik": {
+    "src": "audio/uk/nik.mp3",
+    "sec": 32,
+    "text": "Привіт! Я Хранителька Миколаївського собору, якого вже немає. Неовізантійський собор освятили тисяча вісімсот дев'яносто шостого року на тодішній Миколаївській площі, нинішньому майдані Конституції. Тисяча дев'ятсот тридцятого року радянська влада його знесла, пояснивши це потребами трамвайного руху. Назву храму сьогодні нагадує торговельний центр неподалік. А ось порада: наведіть камеру на майдан Конституції в режимі «Раніше і зараз», щоб побачити силует собору на його місці."
+   },
+   "zerk": {
+    "src": "audio/uk/zerk.mp3",
+    "sec": 33,
+    "text": "Привіт! Я Струмочка, Хранителька Дзеркального струменя. Фонтан-альтанку збудували тисяча дев'ятсот сорок сьомого року за проєктом архітектора Володимира Коржа. Після реконструкції дві тисячі сьомого року в ньому з'явилися понад сотня форсунок, туман і підсвічування. Схожі альтанки є символами й інших міст Лівобережжя — Сум і Полтави. А ось цікавинка: харківська кондитерська фабрика з вісімдесятих років випускає цукерки «Дзеркальний струмінь»."
+   },
+   "shev": {
+    "src": "audio/uk/shev.mp3",
+    "sec": 34,
+    "text": "Привіт! Я Кобзарик, Хранитель пам'ятника Тарасові Шевченку. Пам'ятник відкрили тисяча дев'ятсот тридцять п'ятого року; його автори — скульптор Матвій Манізер та архітектор Йосип Лангбард. Навколо постаті поета спіраллю розміщено шістнадцять фігур героїв його творів. Після дві тисячі двадцять другого року харків'яни та волонтери обкладали пам'ятник мішками з піском, щоб уберегти від обстрілів. А ось цікавинка: сад, де стоїть пам'ятник, заклали тисяча вісімсот четвертого року разом із Харківським університетом."
+   },
+   "derzh": {
+    "src": "audio/uk/derzh.mp3",
+    "sec": 32,
+    "text": "Привіт! Я Конструктивістка, Хранителька Держпрому. Будинок державної промисловості звели між тисяча дев'ятсот двадцять п'ятим і тисяча дев'ятсот двадцять восьмим роками за проєктом Сергія Серафимова, Самуїла Кравця та Марка Фельгера. Висота даху — шістдесят три метри, а з антеною — сто вісім. Будівлю з монолітного залізобетону споруджували без великої техніки, вручну. А ось цікавинка: з дві тисячі двадцять першого року на даху Держпрому працює оглядовий майданчик."
+   },
+   "slovo": {
+    "src": "audio/uk/slovo.mp3",
+    "sec": 34,
+    "text": "Привіт! Я Хранителька Слова. Будинок на вулиці Культури, дев'ять, звели наприкінці двадцятих років двадцятого століття для кооперативу літераторів за проєктом Михайла Дашкевича. Тут жили Микола Хвильовий, Остап Вишня, Павло Тичина, Володимир Сосюра та Лесь Курбас. Між тисяча дев'ятсот тридцять третім і тисяча дев'ятсот тридцять восьмим роками багатьох мешканців репресували; їх називають поколінням Розстріляного відродження. Сьомого березня дві тисячі двадцять другого року будинок пошкодив російський обстріл."
+   },
+   "prac": {
+    "src": "audio/uk/prac.mp3",
+    "sec": 33,
+    "text": "Привіт! Я Працелюбка, Хранителька Палацу праці. Будинок звели між тисяча дев'ятсот чотирнадцятим і тисяча дев'ятсот шістнадцятим роками за проєктом архітектора Іполита Претро як прибутковий дім страхового товариства. Назву Палац праці він отримав у роки, коли Харків був столицею: тут працювали Наркомат праці та Всеукраїнська рада профспілок. Другого березня дві тисячі двадцять другого року російська ракета серйозно пошкодила дах і верхні поверхи. А ось цікавинка: будинок має три внутрішні двори."
+   },
+   "teatr": {
+    "src": "audio/uk/teatr.mp3",
+    "sec": 40,
+    "text": "Привіт! Я Березілька, Хранителька театру імені Шевченка. Лесь Курбас заснував театр «Березіль» тисяча дев'ятсот двадцять другого року, а через чотири роки перевів його до Харкова. Після репресій, тисяча дев'ятсот тридцять п'ятого року, на основі трупи постав Харківський український драматичний театр імені Шевченка; його мала сцена й досі називається «Березіль». Курбас жив у будинку «Слово» — його Хранителька неподалік. А ось цікавинка: тридцяте березня, день заснування «Березоля», у Харкові вважають театральним святом."
+   },
+   "park": {
+    "src": "audio/uk/park.mp3",
+    "sec": 36,
+    "text": "Привіт! Я Скляна Білочка, Хранителька Центрального парку. Парк заклали наприкінці дев'ятнадцятого століття коштом і працею містян; офіційно його відкрили тисяча дев'ятсот сьомого року. Колонаду біля входу з вулиці Сумської звели тисяча дев'ятсот п'ятдесят другого року й відновили дві тисячі шостого. Під час обстрілів дві тисячі двадцять другого року в парк влучило близько сімдесяти реактивних снарядів і дві ракети. А ось цікавинка: з дві тисячі одинадцятого року біля входу стоїть скляна скульптура білочки — моя неофіційна родичка."
+   },
+   "opera": {
+    "src": "audio/uk/opera.mp3",
+    "sec": 38,
+    "text": "Привіт! Я Примадонна, Хранителька театру опери та балету. Трупу заснували тисяча дев'ятсот двадцять п'ятого року як Українську державну столичну оперу, і саме в Харкові вперше в Україні поставили опери Миколи Лисенка «Різдвяна ніч» і «Утоплена». Нинішню будівлю почали зводити тисяча дев'ятсот сімдесятого року, а в жовтні тисяча дев'ятсот дев'яносто першого театр переїхав до неї. У ній дві зали — приблизно на півтори тисячі і на чотириста місць. А ось цікавинка: проєкт будівлі спершу розробляли для Києва, а втілили в Харкові."
+   },
+   "muzey": {
+    "src": "audio/uk/muzey.mp3",
+    "sec": 35,
+    "text": "Привіт! Я Літописиця, Хранителька Історичного музею. Музей заснували двадцять першого січня тисяча дев'ятсот двадцятого року як Музей Слобідської України імені Григорія Сковороди; у перші роки його очолював академік Микола Сумцов. Сюди передали найкращі колекції музею Харківського університету та міського художньо-промислового музею. Нині колекція налічує близько трьохсот тридцяти тисяч предметів. А ось цікавинка: сьогодні музей носить ім'я свого першого очільника — історика й етнографа Миколи Сумцова."
+   }
+  },
+  "en": {
+   "blah": {
+    "src": "audio/en/blah.mp3",
+    "sec": 37,
+    "text": "Hi! I'm Stripy, the keeper of Annunciation Cathedral. The cathedral was built from 1888 to 1901 to a design by the Kharkiv architect Mykhailo Lovtsov. Red brick with white stripes makes it recognisable from anywhere in the centre. Its iconostasis was once made of Carrara marble, and today it is the city's main Orthodox church. And here is a fun fact: The bell tower, about 80 metres tall, was long one of the tallest structures in Kharkiv."
+   },
+   "pokr": {
+    "src": "audio/en/pokr.mp3",
+    "sec": 35,
+    "text": "Hi! I'm Baroque Squirrel, the keeper of Intercession Cathedral. The cathedral was built at the end of the 17th century on the site of the former fortress. Its three domes in a row are typical of the wooden churches of Slobozhanshchyna, but here they were repeated in stone. Next to it stands the Intercession Monastery, where the historic part of the city began. And here is a fun fact: The cathedral is older than St Petersburg: it was completed in 1689."
+   },
+   "usp": {
+    "src": "audio/en/usp.mp3",
+    "sec": 36,
+    "text": "Hi! I'm Bell Ringer, the keeper of Dormition Cathedral and bell tower. The classicist bell tower was built in 1821–1844 to mark the victory over Napoleon. For almost two centuries it remained the tallest structure in the city. The cathedral itself now houses a hall of organ and chamber music. And here is a fun fact: The spire can be seen from many districts: for almost 200 years it was Kharkiv's landmark."
+   },
+   "nik": {
+    "src": "audio/en/nik.mp3",
+    "sec": 39,
+    "text": "Hi! I'm Keeper of St Nicholas, the keeper of St Nicholas Cathedral. The Neo-Byzantine cathedral was consecrated in 1896 on what was then Mykolaivska Square, today's Constitution Square. In 1930 the Soviet authorities demolished it, citing the needs of tram traffic. The Nikolsky shopping centre nearby still recalls the name of the church. And here is a fun fact: Point the camera at Constitution Square in “Then / Now” mode to see the cathedral's silhouette in its place."
+   },
+   "zerk": {
+    "src": "audio/en/zerk.mp3",
+    "sec": 35,
+    "text": "Hi! I'm Streamlet, the keeper of Mirror Stream. The fountain pavilion was built in 1947 to a design by the architect Volodymyr Korzh. After the 2007 reconstruction it gained more than a hundred nozzles, mist and lighting. Similar pavilions are symbols of other Left-Bank cities too, Sumy and Poltava. And here is a fun fact: Since the 1980s the Kharkiv confectionery factory has made “Mirror Stream” sweets."
+   },
+   "shev": {
+    "src": "audio/en/shev.mp3",
+    "sec": 39,
+    "text": "Hi! I'm Little Kobzar, the keeper of Taras Shevchenko Monument. The monument was unveiled in 1935; its authors were the sculptor Matvii Manizer and the architect Yosyp Langbard. Sixteen figures of characters from his works spiral around the poet. After 2022, Kharkiv residents and volunteers covered the monument with sandbags to protect it from shelling. And here is a fun fact: The garden where the monument stands was laid out in 1804 together with Kharkiv University."
+   },
+   "derzh": {
+    "src": "audio/en/derzh.mp3",
+    "sec": 36,
+    "text": "Hi! I'm Constructivist, the keeper of Derzhprom. The House of State Industry was built in 1925–1928 to a design by Serhii Serafymov, Samuil Kravets and Mark Felger. The roof is 63 metres high, 108 with the antenna. The monolithic reinforced-concrete building was raised by hand, without heavy machinery. And here is a fun fact: Since 2021 there has been an observation deck on the roof of Derzhprom."
+   },
+   "slovo": {
+    "src": "audio/en/slovo.mp3",
+    "sec": 41,
+    "text": "Hi! I'm Keeper of the Word, the keeper of Slovo Building. The building at 9 Kultury Street was built in the late 1920s for a writers' cooperative to a design by Mykhailo Dashkevych. Mykola Khvylovy, Ostap Vyshnia, Pavlo Tychyna, Volodymyr Sosiura and Les Kurbas lived here. In 1933–1938 many residents were repressed; they are called the generation of the “Executed Renaissance”. And here is a fun fact: On 7 March 2022 the building was damaged by Russian shelling."
+   },
+   "prac": {
+    "src": "audio/en/prac.mp3",
+    "sec": 42,
+    "text": "Hi! I'm Hard Worker, the keeper of Palace of Labour. The building was erected in 1914–1916 to a design by the architect Ipolyt Pretro as a rental house of the Rossiya insurance company. It got the name “Palace of Labour” when Kharkiv was the capital: the People's Commissariat of Labour and the All-Ukrainian Council of Trade Unions worked here. On 2 March 2022 a Russian missile badly damaged the roof and upper floors. And here is a fun fact: The building has three inner courtyards, and its main address is 1 Constitution Square."
+   },
+   "teatr": {
+    "src": "audio/en/teatr.mp3",
+    "sec": 39,
+    "text": "Hi! I'm Berezilka, the keeper of Shevchenko Drama Theatre (Berezil). Les Kurbas founded the Berezil theatre in 1922 and moved it to Kharkiv in 1926. After the repressions, in 1935 the Shevchenko Ukrainian Drama Theatre was formed from the troupe; its small stage is still called Berezil. Kurbas lived in the Slovo building, whose Keeper lives nearby. And here is a fun fact: 30 March, the day Berezil was founded, is seen in Kharkiv as a theatre holiday."
+   },
+   "park": {
+    "src": "audio/en/park.mp3",
+    "sec": 44,
+    "text": "Hi! I'm Glass Squirrel, the keeper of Central Park. The park was laid out at the end of the 19th century with the money and work of townspeople; it officially opened in 1907. The colonnade at the Sumska Street entrance was built in 1952 and restored in 2006. During the 2022 shelling, about 70 MLRS rockets and two missiles hit the park, damaging rides, alleys and trees. And here is a fun fact: Since 2011 a glass squirrel sculpture has stood at the park entrance, an unofficial relative of our Keeper."
+   },
+   "opera": {
+    "src": "audio/en/opera.mp3",
+    "sec": 45,
+    "text": "Hi! I'm Prima Donna, the keeper of Opera and Ballet Theatre. The company was founded in 1925 as the Ukrainian State Capital Opera, and it was in Kharkiv that Mykola Lysenko's operas Christmas Night and The Drowned Maiden were first staged in Ukraine. Construction of the current building began in 1970, and in October 1991 the theatre moved in. The postmodern building is faced with tufa; it has two halls of about 1,500 and 400 seats. And here is a fun fact: The building was first designed for Kyiv but was built in Kharkiv."
+   },
+   "muzey": {
+    "src": "audio/en/muzey.mp3",
+    "sec": 44,
+    "text": "Hi! I'm Chronicler, the keeper of Sumtsov Historical Museum. The museum was founded on 21 January 1920 as the Hryhorii Skovoroda Museum of Sloboda Ukraine; from 1920 to 1922 it was headed by Academician Mykola Sumtsov. It received the best collections of the Kharkiv University museum and the city Art and Industry Museum. Today the collection numbers about 330,000 objects. And here is a fun fact: Today the museum bears the name of its first head, the historian and ethnographer Mykola Sumtsov."
+   }
+  }
+ }
+}

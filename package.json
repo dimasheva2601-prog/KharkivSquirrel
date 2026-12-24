@@ -4,7 +4,7 @@
  "type": "module",
  "scripts": {
   "test": "node --test tests/*.test.mjs",
-  "e2e": "node tests/e2e.mjs && node tests/e2e-map.mjs && node tests/e2e-game.mjs"
+  "e2e": "node tests/e2e.mjs && node tests/e2e-map.mjs && node tests/e2e-game.mjs && node tests/e2e-audio-help.mjs"
  },
  "devDependencies": {
   "axe-core": "^4.14.1",

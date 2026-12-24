@@ -49,13 +49,14 @@ const ACH = [
   ['evening', '🌙', 'Вечірній дослідник', 'Упіймати Хранителя після 17:00']
 ];
 
-let D = { places: [], routes: [], shelters: [], sets: [], shNote: '' };
+let D = { places: [], routes: [], shelters: [], sets: [], audio: null, shNote: '' };
 const byId = id => D.places.find(p => p.id === id);
 
 // ---------- стан ----------
 const KEY = 'hb.state.v1';
 const S = Object.assign({ v: P.VERSION, cards: {}, xp: 0, ach: {}, daily: {}, days: [], route: null, settings: { big: false, calm: false, lang: 'uk', drill: false }, anchor: null, shelterGames: 0 }, safeLoad());
-S.daily ||= {}; S.days ||= []; S.settings ||= {};
+for (const [k, d] of [['cards', {}], ['ach', {}], ['daily', {}], ['settings', {}], ['tips', {}]]) if (!S[k] || typeof S[k] !== 'object' || Array.isArray(S[k])) S[k] = d;
+if (!Array.isArray(S.days)) S.days = [];
 function safeLoad() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } }
 function save() { S.v = P.VERSION; if (D.places.length) S.xp = P.computeXP(S, D.places, D.sets); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* приватний режим */ } }
 // Подія гри: позначає активний день, перевіряє завдання дня, серію й набори.
@@ -145,7 +146,7 @@ function nav() {
     b.append(el('span', {}, tr(label))); n.append(b);
   }
 }
-function go(id) { stopCamera(); stopAround(); cur = id; nav(); ({ map: renderMap, routes: renderRoutes, camera: renderCamera, cards: renderCards, me: renderMe })[id](); $('#view').focus({ preventScroll: true }); }
+function go(id) { stopCamera(); stopAround(); cur = id; nav(); ({ map: renderMap, routes: renderRoutes, camera: renderCamera, cards: renderCards, me: renderMe })[id](); const tp = tip(id); if (tp) { const host = $('#view .pad') || $('#view'); host.prepend(tp); } $('#view').focus({ preventScroll: true }); }
 
 // ---------- шторка ----------
 function sheet(build) {
@@ -154,7 +155,7 @@ function sheet(build) {
   $('.x', s).onclick = close; s.onclick = e => { if (e.target === s) close(); };
   return close;
 }
-const closeSheet = () => { $('#sheet').hidden = true; stopCamera(); };
+const closeSheet = () => { $('#sheet').hidden = true; stopCamera(); stopAudio(); };
 
 // ---------- мапа ----------
 const mapState = { map: null, me: null, layer: null };
@@ -278,7 +279,7 @@ function openPlace(p) {
     if (got) {
       b.append(el('div', { class: 'card' }, el('b', {}, `Хранитель: ${f(p, 'keeper')}`), el('p', {}, f(p, 'text')), el('p', {}, '💡 ', f(p, 'fact')), el('p', { class: 'src' }, 'Джерело: ', p.source)));
       if (p.ar) b.append(el('button', { class: 'btn alt block', onclick: () => { closeSheet(); go('camera'); setTimeout(() => cameraMode('ar', p.id), 50); } }, 'Подивитися «раніше / зараз»'));
-      if ('speechSynthesis' in window) b.append(el('button', { class: 'btn ghost block', style: 'margin-top:8px', onclick: () => speak(`${nm(p)}. ${f(p, 'text')} ${f(p, 'fact')}`) }, '🔊 Аудіогід'));
+      b.append(audioPlayer(p));
     } else {
       if (alertOn()) b.append(el('div', { class: 'paused' }, 'Під час тривоги гра на паузі: спершу укриття. Хранитель нікуди не втече.'));
       else b.append(el('button', { class: 'btn block', onclick: () => verify(p) }, 'Я на місці'));
@@ -318,6 +319,44 @@ async function shareCard(p) {
   const a = el('a', { href: URL.createObjectURL(blob), download: file.name }); document.body.append(a); a.click(); a.remove();
   toast('Листівку збережено як зображення');
 }
+// ---------- аудіогід: заздалегідь озвучені нейромережею MP3, запасний варіант — голос телефона ----------
+const AUD = { a: null, id: null };
+function stopAudio() { if (AUD.a) { AUD.a.pause(); URL.revokeObjectURL(AUD.a.src); AUD.a = null; AUD.id = null; } try { speechSynthesis.cancel(); } catch { /* немає */ } }
+function audioPlayer(p) {
+  const lang = S.settings.lang === 'en' ? 'en' : 'uk', file = D.audio?.files?.[lang]?.[p.id];
+  const box = el('div', { class: 'card player', role: 'group', 'aria-label': 'Аудіогід' });
+  const play = el('button', { class: 'btn', 'aria-label': 'Слухати аудіогід' }, '▶ Слухати');
+  const time = el('span', { class: 'small', 'aria-live': 'off' }, file ? fmtT(0) + ' / ' + fmtT(file.sec) : '');
+  const seek = el('input', { type: 'range', min: 0, max: file?.sec || 1, value: 0, step: 1, 'aria-label': 'Позиція в аудіогіді, секунд' });
+  seek.hidden = !file;
+  const speed = el('button', { class: 'chip', 'aria-label': 'Швидкість відтворення' }, '1×');
+  const text = el('details', { class: 'small' }, el('summary', {}, 'Текст аудіогіда'), el('p', {}, file?.text || `${nm(p)}. ${f(p, 'text')} ${f(p, 'fact')}`));
+  box.append(el('div', { class: 'row' }, play, speed, time), seek, text,
+    el('p', { class: 'src' }, file ? `Озвучено нейромережею (ШІ): ${D.audio.voice[lang]}. Текст — з перевірених джерел картки.` : 'Читає вбудований голос телефона.'));
+  const rates = [1, 1.25, 0.85]; let ri = 0;
+  speed.onclick = () => { ri = (ri + 1) % rates.length; speed.textContent = rates[ri] + '×'; if (AUD.a) AUD.a.playbackRate = rates[ri]; };
+  const fallback = () => { speak(`${nm(p)}. ${f(p, 'text')} ${f(p, 'fact')}`); play.textContent = '▶ Слухати'; };
+  play.onclick = () => {
+    if (!file) return fallback();
+    if (AUD.a && AUD.id === p.id) { if (AUD.a.paused) { AUD.a.play(); play.textContent = '⏸ Пауза'; } else { AUD.a.pause(); play.textContent = '▶ Слухати'; } return; }
+    stopAudio();
+    // Файл невеликий (~150 КБ): завантажуємо повністю — тоді перемотування працює на будь-якому сервері й з кешу офлайн.
+    play.textContent = '…'; play.disabled = true;
+    fetch(file.src).then(r => { if (!r.ok) throw new Error(r.status); return r.blob(); }).then(blob => {
+      play.disabled = false; startAudio(URL.createObjectURL(blob));
+    }).catch(() => { play.disabled = false; fallback(); toast('Аудіофайл недоступний без інтернету — читає голос телефона', 3500); });
+  };
+  const startAudio = src => {
+    const a = new Audio(src); a.playbackRate = rates[ri]; AUD.a = a; AUD.id = p.id;
+    a.ontimeupdate = () => { seek.value = Math.floor(a.currentTime); time.textContent = fmtT(a.currentTime) + ' / ' + fmtT(file.sec); };
+    a.onended = () => { play.textContent = '↻ Ще раз'; AUD.a = null; AUD.id = null; };
+    a.onerror = () => { AUD.a = null; fallback(); toast('Не вдалося відтворити аудіо — читає голос телефона', 3500); };
+    a.play().then(() => { play.textContent = '⏸ Пауза'; award('audio'); event('audio'); }).catch(() => a.onerror());
+  };
+  seek.oninput = () => { if (AUD.a && AUD.id === p.id) AUD.a.currentTime = +seek.value; };
+  return box;
+}
+const fmtT = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 function speak(t) { award('audio'); event('audio'); try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = S.settings.lang === 'en' ? 'en-GB' : 'uk-UA'; speechSynthesis.speak(u); } catch { toast('Аудіогід недоступний на цьому пристрої'); } }
 
 async function showWay(target, fromShelter) {
@@ -602,6 +641,7 @@ function renderMe() {
   const q = P.questOf(), today = P.dayKey(), qd = S.daily[today], sk = P.streak(S.days);
   w.append(el('div', { class: 'card quest' + (qd ? ' done' : '') }, el('b', {}, qd ? '✅ Завдання дня виконано' : '📅 Завдання дня'), el('p', {}, q.text),
     el('p', { class: 'small muted' }, `+${P.QUEST_XP} XP · нове завдання щодня опівночі · серія: ${sk} ${sk === 1 ? 'день' : sk >= 2 && sk <= 4 ? 'дні' : 'днів'} поспіль 🔥`)));
+  w.append(el('button', { class: 'btn ghost block', onclick: openHelp }, '❓ Як грати і часті питання'));
   w.append(el('h2', {}, 'Досягнення'), el('div', { class: 'ach' }, ACH.map(([id, ic, name, desc]) => el('div', { class: S.ach[id] ? '' : 'off', title: desc }, el('b', {}, ic), name))));
   const sw = (key, label, after) => el('label', { class: 'sw' }, label, el('input', { type: 'checkbox', checked: !!S.settings[key], onchange: e => { S.settings[key] = e.target.checked; save(); hdr(); after && after(); } }));
   w.append(el('h2', {}, 'Ігротека'), el('div', { class: 'chips' }, Games.calmList().map(([name, fn]) => el('button', { class: 'chip', onclick: () => { const bx = el('div'); sheet(bb => { bb.append(el('h1', {}, name), bx); fn(bx, D.places, null, ok => ok && event('game', Games.keyOf(fn))); }); } }, name))));
@@ -738,13 +778,22 @@ async function handleLink() {
   }
   return false;
 }
+// Непередбачена помилка не має ламати гру: прогрес уже збережено, людині — зрозуміле повідомлення (не частіше разу на 10 с).
+let lastErr = 0;
+function onCrash(e) { console.error(e); if (Date.now() - lastErr < 10000) return; lastErr = Date.now(); try { toast('Щось пішло не так, але прогрес збережено. Якщо екран завис — оновіть сторінку.', 4500); } catch { /* немає DOM */ } }
+addEventListener('error', e => onCrash(e.error || e.message));
+addEventListener('unhandledrejection', e => onCrash(e.reason));
 async function boot() {
   const isNew = !localStorage.getItem(KEY);   // до першого save(), інакше новачок не побачить вступу
-  const [pl, ro, sh, se] = await Promise.all(['places', 'routes', 'shelters', 'sets'].map(n => fetch(`data/${n}.json`).then(r => r.json())));
-  D = { places: pl.places, routes: ro.routes, shelters: sh.shelters, sets: se.sets, shNote: sh.note };
+  let pl, ro, sh, se;
+  try { [pl, ro, sh, se] = await Promise.all(['places', 'routes', 'shelters', 'sets'].map(n => fetch(`data/${n}.json`).then(r => { if (!r.ok) throw new Error(n); return r.json(); }))); }
+  catch { return bootFailed(); }
+  D = { places: pl.places, routes: ro.routes, shelters: sh.shelters, sets: se.sets, audio: null, shNote: sh.note };
+  fetch('data/audio-files.json').then(r => r.json()).then(a => { D.audio = a; }).catch(() => {});
   save();   // перерахувати XP за новими правилами (міграція старих збережень)
   hdr(); paintAlert(); nav();
   $('#alert').onclick = () => openShelter();
+  $('#help').onclick = openHelp;
   $('#lang').onclick = () => { S.settings.lang = S.settings.lang === 'en' ? 'uk' : 'en'; save(); hdr(); nav(); go(cur); toast(S.settings.lang === 'en' ? 'English: menu, places and routes. Other screens are still in Ukrainian.' : 'Мова: українська'); };
   go('map');
   pollAlerts(); setInterval(pollAlerts, (CFG.POLL_SECONDS || 15) * 1000);
@@ -758,11 +807,59 @@ async function boot() {
   document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && autoSync(1500));
   if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
+// ---------- інструкції: «Як грати», часті питання, підказки на вкладках ----------
+const HELP = [
+  ['🗺️', 'Оберіть маршрут', 'Вкладка «Маршрути»: кожен маршрут прокладено тротуарами й переходами. На мапі внизу видно, яка зупинка наступна і скільки до неї йти.'],
+  ['📍', 'Дійдіть до місця', 'Біля кожної пам’ятки живе білочка-Хранитель. Сірі кружечки «?» на мапі — ще не знайдені Хранителі.'],
+  ['🔳', 'Підтвердіть, що ви на місці', 'Найнадійніше — QR-код або NFC-мітка на табличці (досить піднести телефон). Ще можна ввести слово-код із таблички або скористатися GPS.'],
+  ['🐿️', 'Упіймайте Хранителя', 'Пройдіть коротку мінігру — і картка з історією місця, аудіогідом і цікавинкою ваша.'],
+  ['🧩', 'Збирайте набори й виконуйте завдання дня', 'Повний набір карток дає бонус. Щодня нове завдання на +25 XP, а дні поспіль складаються в серію 🔥.'],
+  ['🚨', 'Тривога — спершу безпека', 'Угорі завжди видно статус тривоги. Під час тривоги гра стає на паузу, а застосунок показує найближчі укриття. Сірий статус означає «невідомо» — орієнтуйтеся на сирени.'],
+  ['☁️', 'Прогрес не загубиться', 'Прогрес зберігається на телефоні. У «Профілі» можна зберегти його у файл або ввімкнути копію на Google Диску.'],
+];
+const FAQ = [
+  ['GPS показує мене не там', 'У центрі Харкова GPS часто глушать. Застосунок відкидає підозрілі «стрибки». Скористайтеся QR, NFC або кодом з таблички — вони працюють без GPS.'],
+  ['Немає інтернету', 'Після першого відкриття застосунок, картки й укриття працюють без мережі. Мапа показує ті місця, які ви вже переглядали; маршрут тротуарами з’явиться з інтернетом.'],
+  ['Камера не вмикається', 'Дозвольте доступ до камери в налаштуваннях браузера. Без камери можна ввести код із таблички вручну.'],
+  ['Аудіогід не грає', 'Перевірте гучність і беззвучний режим. Без інтернету аудіогід читає вбудований голос телефона.'],
+  ['Як перенести прогрес на інший телефон', '«Профіль» → «Збереження прогресу»: файл або Google Диск. На новому телефоні оберіть «Відновити з файлу» або увійдіть тим самим Google-акаунтом.'],
+  ['Що з моїми даними', 'Фото з камери не залишають телефон. Позиція потрібна лише для відстаней і не надсилається. Прогрес — на телефоні або, за вашою згодою, на вашому Google Диску.'],
+];
+function openHelp() {
+  sheet(b => {
+    b.append(el('h1', {}, 'Як грати'));
+    const ol = el('ol', { class: 'help' });
+    for (const [ic, t, d] of HELP) ol.append(el('li', {}, el('span', { class: 'ic', 'aria-hidden': 'true' }, ic), el('div', {}, el('b', {}, t), el('p', { class: 'small' }, d))));
+    b.append(ol, el('h2', {}, 'Часті питання'));
+    for (const [q, a] of FAQ) b.append(el('details', { class: 'faq' }, el('summary', {}, q), el('p', { class: 'small' }, a)));
+    b.append(el('button', { class: 'btn block', style: 'margin-top:12px', onclick: () => { closeSheet(); go('routes'); } }, 'Обрати маршрут'));
+  });
+}
+const TIPS = {
+  map: 'Сірі «?» — Хранителі, яких ще не знайдено. Натисніть на кружечок, щоб побачити, як дійти.',
+  routes: 'Оберіть маршрут — мапа покаже шлях тротуарами й наступну зупинку.',
+  camera: 'QR — для табличок. «Навколо» показує пам’ятки поверх камери. «Раніше / зараз» повертає втрачені будівлі.',
+  cards: 'Тут ваші картки. Перемикайтеся на «Стрічку часу» й «Набори» — за повний набір є бонус.',
+  me: 'Тут завдання дня, досягнення, Ігротека для спокійних ігор і збереження прогресу.',
+};
+function tip(id) {
+  S.tips ||= {};
+  if (S.tips[id] || !TIPS[id]) return null;
+  const t = el('div', { class: 'tip', role: 'note' }, el('span', {}, '💡 ' + TIPS[id]), el('button', { class: 'x2', 'aria-label': 'Зрозуміло, сховати підказку', onclick: () => { S.tips[id] = 1; save(); t.remove(); } }, 'Зрозуміло'));
+  return t;
+}
+function bootFailed() {
+  $('#view').replaceChildren(el('div', { class: 'pad' }, el('h1', {}, 'Не вдалося завантажити гру'),
+    el('p', {}, 'Для першого запуску потрібен інтернет. Після цього гра працює й без мережі.'),
+    el('p', { class: 'small muted' }, 'Статус тривоги дивіться в офіційних застосунках і слухайте сирени.'),
+    el('button', { class: 'btn', onclick: () => location.reload() }, 'Спробувати ще раз')));
+}
 function onboarding() {
   sheet(b => b.append(el('div', { class: 'hero' }, el('img', { src: 'img/logo.svg', alt: '' })), el('h1', {}, 'Привіт! Я — Харківська Білочка'),
     el('p', {}, 'Біля кожної пам’ятки живе білочка-Хранитель. Дійди до неї маршрутом, підтверди, що ти на місці, і збери картку з історією міста.'),
     el('p', {}, 'Угорі завжди видно статус тривоги. Під час тривоги гра стає на паузу й показує найближче укриття — навіть без GPS.'),
-    el('button', { class: 'btn block', onclick: () => { save(); closeSheet(); go('routes'); } }, 'Обрати маршрут')));
+    el('button', { class: 'btn block', onclick: () => { save(); closeSheet(); go('routes'); } }, 'Обрати маршрут'),
+    el('button', { class: 'btn ghost block', style: 'margin-top:8px', onclick: () => { save(); openHelp(); } }, 'Як грати — коротко')));
 }
 boot();
 export { award };
