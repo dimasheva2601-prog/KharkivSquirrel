@@ -1,0 +1,11 @@
+{
+ "appId": "io.github.dimasheva2601prog.bilochka",
+ "appName": "Харківська Білочка",
+ "webDir": "www",
+ "server": {
+  "androidScheme": "https"
+ },
+ "android": {
+  "allowMixedContent": false
+ }
+}

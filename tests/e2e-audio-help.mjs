@@ -193,6 +193,25 @@ await check('Швидкий старт: сканер jsQR (≈ 250 КБ) не в
   assert(await p.evaluate(() => typeof window.jsQR === 'function'), 'jsQR не завантажився для сканера'); await ctx.close();
 });
 
+await check('Статус тривоги з функції: свіжа «тривоги немає» — зелений; застаріла, помилка чи дивна відповідь — сірий «невідомо»; тривога — укриття', async () => {
+  const cases = [['fresh', 'clear'], ['stale', 'unknown'], ['500', 'unknown'], ['weird', 'unknown'], ['active', 'active']];
+  for (const [kind, want] of cases) {
+    const { ctx, p } = await mk({ cards: {}, ach: {}, settings: {}, tips: NOTIPS }, async ctx => {
+      await ctx.route(/js\/config\.js/, async r => { const res = await r.fetch(); r.fulfill({ response: res, body: (await res.text()).replace('ALERTS_URL: ""', 'ALERTS_URL: "https://alerts.test.workers.dev/"') }); });
+      await ctx.route('https://alerts.test.workers.dev/**', r => {
+        const now = new Date().toISOString(), old = new Date(Date.now() - 10 * 60000).toISOString(), h = { 'access-control-allow-origin': '*', 'content-type': 'application/json' };
+        const body = { fresh: { status: 'clear', updated: now }, stale: { status: 'clear', updated: old }, weird: { status: 'green' }, active: { status: 'active', updated: now } }[kind];
+        return kind === '500' ? r.fulfill({ status: 500, headers: h, body: '{"status":"clear"}' }) : r.fulfill({ status: 200, headers: h, body: JSON.stringify(body) });
+      });
+    });
+    await p.goto(U); await p.waitForTimeout(1200);
+    const cls = await p.getAttribute('#alert', 'class');
+    assert(cls.includes(want) && (want === 'clear' || !cls.includes('clear')), `${kind}: очікував ${want}, маю «${cls}»`);
+    if (want === 'active') assert(/укриття/i.test(await p.textContent('.sheet')), 'не відкрито укриття');
+    await ctx.close();
+  }
+});
+
 await b.close(); srv.kill();
 const pass = results.filter(r => r.ok).length;
 writeFileSync(OUT + 'e2e-audio-help-result.json', JSON.stringify({ date: new Date().toISOString(), pass, total: results.length, results }, null, 1));

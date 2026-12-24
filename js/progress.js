@@ -49,7 +49,8 @@ export function sanitize(raw, places, achIds) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('Це не файл прогресу «Харківської Білочки»');
   if (raw.app !== 'kharkiv-squirrel') throw new Error('Файл не з гри «Харківська Білочка»');
   const ids = new Set(places.map(p => p.id)), out = { cards: {}, ach: {}, daily: {}, days: [] };
-  for (const [id, c] of Object.entries(raw.cards || {})) if (ids.has(id) && c && isTime(c.t)) out.cards[id] = { t: c.t, via: VIA.includes(c.via) ? c.via : 'code' };
+  // Картки користувацьких маршрутів («пакет:місце») зберігаємо, навіть якщо маршрут ще не додано на цьому пристрої.
+  for (const [id, c] of Object.entries(raw.cards || {})) if ((ids.has(id) || /^[a-z0-9-]{1,32}:[a-z0-9-]{1,32}$/.test(id)) && c && isTime(c.t)) out.cards[id] = { t: c.t, via: VIA.includes(c.via) ? c.via : 'code' };
   for (const [id, t] of Object.entries(raw.ach || {})) if (achIds.includes(id) && isTime(t)) out.ach[id] = t;
   for (const [d, q] of Object.entries(raw.daily || {})) if (/^\d{4}-\d\d-\d\d$/.test(d) && QUESTS.some(x => x.id === q)) out.daily[d] = q;
   out.days = [...new Set((raw.days || []).filter(d => typeof d === 'string' && /^\d{4}-\d\d-\d\d$/.test(d)))].sort().slice(-400);
