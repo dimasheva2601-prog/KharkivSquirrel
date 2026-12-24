@@ -103,7 +103,8 @@ for (const [i, g] of GAMES.entries()) {
 await check('Повторне сканування зібраного місця не дає подвійних XP', async () => {
   const xp0 = (await state()).xp;
   const k = await p.evaluate(async id => (await import('./js/plate.js')).plateKey((await (await fetch('data/places.json')).json()).places.find(x => x.id === id)), places[0].id);
-  await p.goto(U + '#p=' + places[0].id + '&k=' + k); await p.waitForTimeout(900);
+  await p.evaluate(h => { location.hash = h; }, 'p=' + places[0].id + '&k=' + k); await p.waitForTimeout(900);
+  assert(/уже у вашій колекції|Хранитель/.test(await p.textContent('body')), 'посилання в уже відкритому застосунку не спрацювало');
   assert((await state()).xp === xp0, 'XP змінились'); assert(!(await p.$('.sheet .game, .sheet .order')), 'знову відкрилась гра');
   await closeSheet();
 });
@@ -141,6 +142,43 @@ await check('AR: вибір місця, накладка «Слова», пер�
   await p.waitForTimeout(4300); await shot('08_ar_slovo');
   assert((await state()).ach.ar, 'немає досягнення AR (фейкова камера)');
 });
+await check('Шар укриттів вмикається вручну, «Список поруч» показує місця з відстанями', async () => {
+  await p.click('nav button:nth-child(1)'); await p.waitForTimeout(400);
+  const before = await p.$$eval('.pin.sh', a => a.length); assert(before === 0, 'укриття видно без тривоги й без шару');
+  await p.click('.maptools button:has-text("Укриття")'); await p.waitForTimeout(400);
+  assert((await p.$$('.pin.sh')).length === 5, 'шар укриттів не ввімкнувся');
+  await p.click('.maptools button:has-text("Список поруч")'); await p.waitForTimeout(300); await shot('10_nearby');
+  const rows = await p.$$('.near li'); assert(rows.length === 16, 'рядків ' + rows.length);
+  assert(/м ·|км ·/.test(await p.textContent('.near')), 'немає відстаней');
+  await p.click('button:has-text("Показати мапу")'); await p.waitForTimeout(300);
+  await p.click('.maptools button:has-text("Укриття")'); await p.waitForTimeout(300);
+});
+await check('Рамка тривоги з’являється лише під час тривоги', async () => {
+  assert(!(await p.evaluate(() => document.body.classList.contains('alerting'))), 'рамка без тривоги');
+  await p.click('nav button:nth-child(5)'); await p.click('label:has-text("Навчальна тривога") input'); await p.waitForTimeout(700);
+  assert(await p.evaluate(() => document.body.classList.contains('alerting')), 'немає рамки');
+  await closeSheet(); await p.click('nav button:nth-child(1)'); await p.waitForTimeout(400);
+  assert(await p.$eval('.maptools button', b => b.disabled), 'під час тривоги шар укриттів можна вимкнути');
+  await p.click('nav button:nth-child(5)'); await p.click('label:has-text("Навчальна тривога") input'); await p.waitForTimeout(600); await closeSheet();
+});
+await check('Висока контрастність і глобус мов (EN: меню й назви)', async () => {
+  await p.click('nav button:nth-child(5)'); await p.click('label:has-text("Висока контрастність") input'); await p.waitForTimeout(200);
+  assert(await p.evaluate(() => document.body.classList.contains('contrast')), 'немає контрасту'); await shot('11_contrast');
+  await p.click('label:has-text("Висока контрастність") input');
+  await p.click('#lang'); await p.waitForTimeout(300);
+  assert(/Map/.test(await p.textContent('#nav')), 'меню не англійською');
+  assert(await p.evaluate(() => document.documentElement.lang) === 'en', 'lang не en');
+  await p.click('#lang'); await p.waitForTimeout(300); assert(/Мапа/.test(await p.textContent('#nav')), 'не повернулось');
+});
+await check('NFC-посилання (&v=n) зараховує місце як NFC, ?location= відкриває картку без перевірки', async () => {
+  const k = await p.evaluate(async () => (await import('./js/plate.js')).plateKey({ id: 'teatr', code: 'БЕРЕЗІЛЬ' }));
+  await p.goto('about:blank'); await p.goto(U + '#p=teatr&k=' + k + '&v=n'); await p.waitForTimeout(900); await winGame(); await p.waitForTimeout(1200);
+  const s = await state(); assert(s.cards.teatr && s.cards.teatr.via === 'nfc', 'via ' + JSON.stringify(s.cards.teatr)); assert(s.ach.nfc, 'немає «Дотик»');
+  await closeSheet();
+  await p.goto('about:blank'); await p.goto(U + '?location=prac'); await p.waitForTimeout(900);
+  assert(/Невідомий Хранитель/.test(await p.textContent('.sheet')), 'картка не відкрилась');
+  assert(!(await state()).cards.prac, 'місце зараховано без перевірки'); await closeSheet();
+});
 await check('Немає горизонтального скролу на 360 px на всіх вкладках', async () => {
   for (const n of [1, 2, 3, 4, 5]) { await p.click(`nav button:nth-child(${n})`); await p.waitForTimeout(250); const o = await overflow(); assert(o <= 0, `вкладка ${n}: +${o}px`); }
 });
@@ -154,7 +192,7 @@ await check('QR-посилання: справжній ключ відкрива
   await p2.goto(U + '#p=park&k=000000'); await p2.waitForTimeout(900);
   assert(!/Хранителя/.test(await p2.textContent('body')), 'підроблений ключ спрацював');
   const k = await p2.evaluate(async () => (await import('./js/plate.js')).plateKey({ id: 'park', code: 'БІЛОЧКА' }));
-  await p2.goto(U + '#p=park&k=' + k); await p2.reload(); await p2.waitForTimeout(1200);
+  await p2.goto(U + '#p=park&k=' + k); await p2.waitForTimeout(1200);
   await p2.screenshot({ path: OUT + '09_qr_link.png' });
   assert(/Хранителя/.test(await p2.textContent('body')), 'справжній ключ не відкрив гру');
   await p2.close();
