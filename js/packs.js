@@ -1,13 +1,14 @@
 // Користувацькі маршрути («пакети»): JSON або CSV (Google Таблиця) за посиланням чи з файлу.
 // Чужі дані — небезпечні (CLAUDE.md, принцип 5): лише дозволені домени, ліміти розміру й рядків,
 // нейтралізація формул, лише текст (застосунок показує через textContent), без зображень і без укриттів.
+// Місця — у будь-якому місті; для місць поза Харковом гра чесно попереджає, що її укриття й статус тривог там не діють.
 // Чистий модуль без DOM — його перевіряє tests/packs.test.mjs.
 
 export const FORMAT = 'kharkiv-squirrel-pack';
 export const LIMITS = { bytes: 300_000, places: 60, routes: 10, sets: 10, stops: 25 };
 const LEN = { name: 80, short: 200, text: 1500, fact: 300, source: 300, keeper: 40, code: 20, desc: 300, author: 80 };
 export const HOSTS = ['raw.githubusercontent.com', 'gist.githubusercontent.com', 'github.com', 'gist.github.com', 'docs.google.com', 'drive.google.com'];
-export const BOUNDS = { minLat: 49.87, maxLat: 50.13, minLon: 36.07, maxLon: 36.48 };   // центр Харкова, як у фільтрі GPS
+export const KHARKIV = { minLat: 49.87, maxLat: 50.13, minLon: 36.07, maxLon: 36.48 };   // Харків: тут діють укриття гри
 export const MAX_SET_BONUS = 60;
 
 // Посилання → адреса, яку можна завантажити з браузера (з CORS), або помилка зрозумілою мовою.
@@ -51,7 +52,9 @@ export const neutral = s => /^[=+\-@\t\r]/.test(s) ? '\u2019' + s : s;
 const clean = (v, max) => { if (v == null) return ''; let s = String(v).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '').replace(/\s+/g, ' ').trim(); if (s.length > max) s = s.slice(0, max - 1) + '…'; return neutral(s); };
 const slug = v => String(v ?? '').trim().toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 32);
 const num = v => { const n = Number(String(v ?? '').trim().replace(',', '.')); return Number.isFinite(n) ? n : NaN; };
-const inCity = (lat, lon) => lat > BOUNDS.minLat && lat < BOUNDS.maxLat && lon > BOUNDS.minLon && lon < BOUNDS.maxLon;
+const inCity = (lat, lon) => lat > KHARKIV.minLat && lat < KHARKIV.maxLat && lon > KHARKIV.minLon && lon < KHARKIV.maxLon;
+// Будь-яке місто: координати лише мають бути справжніми (не порожні, не 0,0 «острів Нуль», у межах Землі).
+const validCoord = (lat, lon) => Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 85 && Math.abs(lon) <= 180 && !(Math.abs(lat) < 0.01 && Math.abs(lon) < 0.01);
 
 // CSV з однієї таблиці: рядок = місце; колонки pack_id, pack_name, author, id, name, lat, lon, …, order — див. docs/AUTHOR_GUIDE.md.
 export function fromCSV(text, Papa) {
@@ -86,7 +89,7 @@ export function validate(raw) {
     if (!pid) { warn.push(`${row}: немає id — пропущено`); continue; }
     if (ids.has(pid)) { warn.push(`${row}: повтор id «${pid}» — пропущено`); continue; }
     if (!name) { warn.push(`${row}: немає назви — пропущено`); continue; }
-    if (!inCity(lat, lon)) { warn.push(`${row}: координати поза центром Харкова — пропущено`); continue; }
+    if (!validCoord(lat, lon)) { warn.push(`${row}: немає правильних координат (lat, lon) — пропущено`); continue; }
     if (!source) { warn.push(`${row}: немає джерела фактів (source) — пропущено`); continue; }
     const rarity = Math.min(4, Math.max(0, Math.round(num(p.rarity)) || 0)), year = Math.round(num(p.year));
     const code = clean(p.code, LEN.code).toUpperCase().replace(/[’'`\s-]/g, '');
@@ -96,11 +99,13 @@ export function validate(raw) {
       radius: Math.min(300, Math.max(40, Math.round(num(p.radius)) || 100)), rarity,
       year: Number.isFinite(year) && year > 800 && year <= new Date().getFullYear() ? year : undefined,
       keeper: clean(p.keeper, LEN.keeper) || 'Хранитель', short: clean(p.short, LEN.short), text: clean(p.text, LEN.text), fact: clean(p.fact, LEN.fact),
-      code: code || undefined, source, pack: id,
+      code: code || undefined, source, pack: id, far: !inCity(lat, lon) || undefined,
     });
     if (!code) warn.push(`${row}: немає коду таблички — підтвердити місце можна лише GPS`);
   }
   if (!pack.places.length) throw new Error('У маршруті немає жодного придатного місця');
+  const far = pack.places.filter(p => p.far).length;
+  if (far) warn.push(`Місць поза Харковом: ${far}. Статус тривог і укриття гри діють лише в Харкові й області — там гра підкаже користуватися офіційними застосунками`);
   const known = new Set(pack.places.map(p => p.id.split(':')[1]));
   for (const [i, r] of (Array.isArray(raw.routes) ? raw.routes : []).slice(0, LIMITS.routes).entries()) {
     const stops = (Array.isArray(r?.stops) ? r.stops : []).map(slug).filter(s => known.has(s)).slice(0, LIMITS.stops);
