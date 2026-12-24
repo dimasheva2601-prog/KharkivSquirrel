@@ -128,3 +128,21 @@ body.contrast a{color:#0000EE;text-decoration:underline}
 .next .row{gap:6px;margin-top:4px;flex-wrap:wrap}
 body.contrast .next{border:2px solid #000}
 body.contrast .ach div.off{background:#fff;color:#000}
+/* --- колекція, набори, завдання, AR-компас --- */
+.links{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:12px}
+.links a.chip{text-decoration:none;color:var(--ink)}
+.timeline{list-style:none;margin:8px 0;padding:0 0 0 14px;border-left:3px solid var(--line)}
+.timeline li{position:relative;display:flex;gap:10px;align-items:flex-start;padding:4px 0}
+.timeline li::before{content:"";position:absolute;left:-21px;top:18px;width:11px;height:11px;border-radius:50%;background:#fff;border:3px solid var(--line)}
+.timeline li.got::before{background:var(--acc2);border-color:var(--acc2)}
+.timeline .yr{flex:none;width:3.2em;font-weight:800;padding-top:12px}
+.card.set.done,.card.quest.done{border-color:var(--ok)}
+.card.quest{border:2px solid var(--honey)}
+.cam.around{position:relative;min-height:360px;background:#3a3a3a;overflow:hidden}
+.cam.around video{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
+.cam.around .labels{position:absolute;inset:0}
+.cam.around .tag{position:absolute;transform:translateX(-50%);background:rgba(43,33,24,.88);color:#fff;border:2px solid var(--honey);border-radius:12px;padding:6px 10px;display:flex;flex-direction:column;align-items:center;font:inherit;font-size:.85em;min-height:44px;max-width:46%}
+.cam.around .tag.got{border-color:#7fd17f}
+.cam.around .tag.empty{border-style:dashed;max-width:80%}
+.cam.around .hud{position:absolute;left:8px;bottom:8px;background:rgba(0,0,0,.6);color:#fff;border-radius:8px;padding:4px 8px;font-size:.8em}
+@media (max-width:400px){.lvl .nm{display:none}}

@@ -1,0 +1,60 @@
+{
+ "sets": [
+  {
+   "id": "sacred",
+   "name": "Сакральний Харків",
+   "name_en": "Sacred Kharkiv",
+   "bonus": 60,
+   "places": [
+    "pokr",
+    "usp",
+    "blah",
+    "nik"
+   ],
+   "desc": "Чотири собори центру: від бароко 1689 року до втраченого Миколаївського.",
+   "desc_en": "Four cathedrals of the centre, from the Baroque of 1689 to the lost St Nicholas."
+  },
+  {
+   "id": "capital",
+   "name": "Харків — столиця",
+   "name_en": "Kharkiv the capital",
+   "bonus": 80,
+   "places": [
+    "derzh",
+    "slovo",
+    "prac",
+    "teatr"
+   ],
+   "desc": "Місця, пов’язані з роками, коли Харків був столицею: Держпром, «Слово», Палац праці, «Березіль».",
+   "desc_en": "Places tied to the years when Kharkiv was the capital: Derzhprom, Slovo, the Palace of Labour, Berezil."
+  },
+  {
+   "id": "sumska",
+   "name": "Вулицею Сумською",
+   "name_en": "Along Sumska Street",
+   "bonus": 60,
+   "places": [
+    "teatr",
+    "zerk",
+    "opera",
+    "shev",
+    "park"
+   ],
+   "desc": "Головна вулиця міста — від театру Шевченка до Центрального парку.",
+   "desc_en": "The city's main street, from the Shevchenko Theatre to Central Park."
+  },
+  {
+   "id": "memory",
+   "name": "Пам’ять 2022",
+   "name_en": "Memory of 2022",
+   "bonus": 60,
+   "places": [
+    "slovo",
+    "prac",
+    "park"
+   ],
+   "desc": "Пам’ятки, які пошкодили російські обстріли 2022 року, — і які стоять.",
+   "desc_en": "Landmarks damaged by Russian shelling in 2022, and still standing."
+  }
+ ]
+}

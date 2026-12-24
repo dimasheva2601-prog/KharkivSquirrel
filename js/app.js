@@ -4,8 +4,9 @@ import { dist, bearing, fmtDist, compassWord, GpsFilter } from './geo.js';
 import { routeBetween } from './route.js';
 import * as Games from './games.js';
 import * as Plate from './plate.js';
+import * as P from './progress.js';
 const { norm, plateKey } = Plate;
-import { startQr, startAr, stopCamera } from './camera.js';
+import { startQr, startAr, stopCamera, open as openVideo } from './camera.js';
 
 const CFG = window.HB_CONFIG;
 const $ = (s, r = document) => r.querySelector(s);
@@ -34,6 +35,11 @@ const ACH = [
   ['park', '🐿️', 'Скляна білочка', 'Дійти маршрутом до Центрального парку'],
   ['qr', '🔳', 'Сканер', 'Підтвердити місце QR-кодом'],
   ['nfc', '📶', 'Дотик', 'Підтвердити місце NFC-міткою таблички'],
+  ['quest', '📅', 'Щоденник', 'Виконати завдання дня'],
+  ['streak3', '🔥', 'Три дні поспіль', 'Грати три дні поспіль'],
+  ['set', '🧩', 'Колекціонер', 'Зібрати повний набір карток'],
+  ['around', '🧭', 'Навколо', 'Знайти пам’ятку через AR-компас'],
+  ['share', '📤', 'Листівка', 'Поділитися карткою Хранителя'],
   ['code', '🔤', 'Уважний', 'Підтвердити місце кодом з таблички'],
   ['gps', '📡', 'Чесний сигнал', 'Підтвердити місце через GPS'],
   ['ar', '🕰️', 'Крізь час', 'Побачити втрачене місце в режимі «Раніше / зараз»'],
@@ -43,19 +49,30 @@ const ACH = [
   ['evening', '🌙', 'Вечірній дослідник', 'Упіймати Хранителя після 17:00']
 ];
 
-let D = { places: [], routes: [], shelters: [], shNote: '' };
+let D = { places: [], routes: [], shelters: [], sets: [], shNote: '' };
 const byId = id => D.places.find(p => p.id === id);
 
 // ---------- стан ----------
 const KEY = 'hb.state.v1';
-const S = Object.assign({ cards: {}, xp: 0, ach: {}, route: null, settings: { big: false, calm: false, lang: 'uk', drill: false }, anchor: null, shelterGames: 0 }, safeLoad());
+const S = Object.assign({ v: P.VERSION, cards: {}, xp: 0, ach: {}, daily: {}, days: [], route: null, settings: { big: false, calm: false, lang: 'uk', drill: false }, anchor: null, shelterGames: 0 }, safeLoad());
+S.daily ||= {}; S.days ||= []; S.settings ||= {};
 function safeLoad() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } }
-function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* приватний режим */ } }
+function save() { S.v = P.VERSION; if (D.places.length) S.xp = P.computeXP(S, D.places, D.sets); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* приватний режим */ } }
+// Подія гри: позначає активний день, перевіряє завдання дня, серію й набори.
+function event(ev, x, via) {
+  const today = P.dayKey(); let msg = '';
+  if (['catch', 'game', 'audio', 'streetview'].includes(ev) && !S.days.includes(today)) S.days.push(today);
+  const q = P.questOf(today);
+  if (!S.daily[today] && q.test(ev, x, via)) { S.daily[today] = q.id; msg = `Завдання дня виконано! +${P.QUEST_XP} XP`; award('quest'); }
+  if (P.streak(S.days, today) >= 3) award('streak3');
+  if (ev === 'catch') for (const st of D.sets) if (st.places.includes(x.id) && P.setDone(st, S.cards)) { msg = `Набір «${f(st, 'name')}» зібрано! +${st.bonus} XP`; award('set'); }
+  save(); hdr(); if (msg) setTimeout(() => toast(msg, 3200), 1400);
+}
 const level = () => { let r = LEVELS[0], next = null; for (let i = 0; i < LEVELS.length; i++) if (S.xp >= LEVELS[i][0]) { r = LEVELS[i]; next = LEVELS[i + 1] || null; } return { name: r[1], from: r[0], next }; };
 
 function toast(t, ms = 2600) { const b = $('#toast'); b.textContent = t; b.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => b.classList.remove('on'), ms); }
 function award(id) { if (S.ach[id]) return; S.ach[id] = Date.now(); save(); const a = ACH.find(x => x[0] === id); if (a) toast(`Досягнення: ${a[1]} ${a[2]}`); }
-function hdr() { const L = level(); $('#lvl').textContent = `${L.name} · ${S.xp} XP`; document.body.classList.toggle('big', !!S.settings.big); document.body.classList.toggle('calm', !!S.settings.calm); document.body.classList.toggle('contrast', !!S.settings.contrast); document.documentElement.lang = S.settings.lang === 'en' ? 'en' : 'uk'; const g = $('#lang'); if (g) { const t = S.settings.lang === 'en' ? 'EN' : 'UA'; g.textContent = t; g.setAttribute('aria-label', `${t} — змінити мову інтерфейсу (Language)`); } }
+function hdr() { const L = level(), lv = $('#lvl'); lv.replaceChildren(el('span', { class: 'nm' }, `${L.name} · `), `${S.xp} XP`); lv.title = `${L.name} · ${S.xp} XP`; document.body.classList.toggle('big', !!S.settings.big); document.body.classList.toggle('calm', !!S.settings.calm); document.body.classList.toggle('contrast', !!S.settings.contrast); document.documentElement.lang = S.settings.lang === 'en' ? 'en' : 'uk'; const g = $('#lang'); if (g) { const t = S.settings.lang === 'en' ? 'EN' : 'UA'; g.textContent = t; g.setAttribute('aria-label', `${t} — змінити мову інтерфейсу (Language)`); } }
 
 // ---------- мова ----------
 // Інтерфейс поки українською; англійською — назви місць і основні підписи (наступний етап — тексти).
@@ -127,7 +144,7 @@ function nav() {
     b.append(el('span', {}, tr(label))); n.append(b);
   }
 }
-function go(id) { stopCamera(); cur = id; nav(); ({ map: renderMap, routes: renderRoutes, camera: renderCamera, cards: renderCards, me: renderMe })[id](); $('#view').focus({ preventScroll: true }); }
+function go(id) { stopCamera(); stopAround(); cur = id; nav(); ({ map: renderMap, routes: renderRoutes, camera: renderCamera, cards: renderCards, me: renderMe })[id](); $('#view').focus({ preventScroll: true }); }
 
 // ---------- шторка ----------
 function sheet(build) {
@@ -266,9 +283,41 @@ function openPlace(p) {
       else b.append(el('button', { class: 'btn block', onclick: () => verify(p) }, 'Я на місці'));
     }
     b.append(el('button', { class: 'btn ghost block', style: 'margin-top:8px', onclick: () => showWay(p) }, 'Як дійти тротуарами'));
+    if (got) b.append(el('button', { class: 'btn ghost block', style: 'margin-top:8px', onclick: () => shareCard(p) }, '📤 Поділитися листівкою'));
+    b.append(el('div', { class: 'links' }, el('span', { class: 'small muted' }, 'Подивитися заздалегідь:'), ...placeLinks(p)));
   });
 }
-function speak(t) { award('audio'); try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = S.settings.lang === 'en' ? 'en-GB' : 'uk-UA'; speechSynthesis.speak(u); } catch { toast('Аудіогід недоступний на цьому пристрої'); } }
+// Посилання Google Maps URLs (без ключа API): мапа, панорама Street View, пошук у Вікіпедії.
+function placeLinks(p) {
+  const ll = `${p.lat},${p.lon}`, q = encodeURIComponent(p.name.replace(/\s*\(.*\)/, '') + ' Харків');
+  const a = (href, text, ev) => el('a', { href, target: '_blank', rel: 'noopener', class: 'chip', onclick: () => ev && event(ev) }, text);
+  return [a(`https://www.google.com/maps/search/?api=1&query=${ll}`, 'Google Maps'),
+    a(`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${ll}`, 'Street View', 'streetview'),
+    a(`https://uk.wikipedia.org/w/index.php?search=${q}`, 'Вікіпедія')];
+}
+// Листівка-картка: малюємо на canvas і ділимося файлом (або завантажуємо). Фото з камери сюди не потрапляють.
+async function cardImage(p) {
+  const c = document.createElement('canvas'); c.width = 1080; c.height = 1350; const x = c.getContext('2d');
+  x.fillStyle = '#F5E4D2'; x.fillRect(0, 0, 1080, 1350); x.fillStyle = '#2B2118'; x.fillRect(60, 60, 960, 1230);
+  const img = new Image(); img.src = 'img/logo.svg'; await img.decode().catch(() => {});
+  try { x.drawImage(img, 390, 150, 300, 300); } catch { /* без знака */ }
+  x.fillStyle = '#E8A33D'; x.font = '700 44px "Fira Sans", sans-serif'; x.textAlign = 'center'; x.fillText(RAR[p.rarity].toUpperCase(), 540, 540);
+  x.fillStyle = '#fff'; x.font = '800 76px "Fira Sans", sans-serif'; x.fillText(f(p, 'keeper'), 540, 640);
+  x.font = '400 48px "Fira Sans", sans-serif'; wrap(x, nm(p), 540, 730, 860, 58);
+  x.font = '700 120px "Fira Sans", sans-serif'; x.fillStyle = '#E8A33D'; x.fillText(String(p.year), 540, 990);
+  x.fillStyle = '#F5E4D2'; x.font = '400 40px "Fira Sans", sans-serif'; x.fillText('Харківська Білочка · гра-путівник', 540, 1180);
+  return new Promise(r => c.toBlob(r, 'image/png'));
+}
+function wrap(x, t, cx, y, w, lh) { const words = t.split(' '); let line = ''; for (const wd of words) { const tt = line ? line + ' ' + wd : wd; if (x.measureText(tt).width > w && line) { x.fillText(line, cx, y); y += lh; line = wd; } else line = tt; } x.fillText(line, cx, y); }
+async function shareCard(p) {
+  const blob = await cardImage(p); if (!blob) return toast('Не вдалося створити листівку');
+  const file = new File([blob], `bilochka-${p.id}.png`, { type: 'image/png' });
+  award('share');
+  try { if (navigator.canShare?.({ files: [file] })) return await navigator.share({ files: [file], title: 'Харківська Білочка', text: `Я впіймав(-ла) Хранителя: ${f(p, 'keeper')} — ${nm(p)}` }); } catch (e) { if (e.name === 'AbortError') return; }
+  const a = el('a', { href: URL.createObjectURL(blob), download: file.name }); document.body.append(a); a.click(); a.remove();
+  toast('Листівку збережено як зображення');
+}
+function speak(t) { award('audio'); event('audio'); try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = S.settings.lang === 'en' ? 'en-GB' : 'uk-UA'; speechSynthesis.speak(u); } catch { toast('Аудіогід недоступний на цьому пристрої'); } }
 
 async function showWay(target, fromShelter) {
   const from = here();
@@ -334,12 +383,11 @@ function success(p, via) {
     game(b, D.places, p, ok => {
       if (!ok || S.cards[p.id]) return;
       S.cards[p.id] = { t: Date.now(), via };
-      S.xp += RXP[p.rarity];
       if (new Date().getHours() >= 17) award('evening');
       const n = Object.keys(S.cards).length;
       award('first'); if (n >= 5) award('five'); if (n >= D.places.length) award('all');
       if (S.route) { const r = D.routes.find(x => x.id === S.route.id); if (r && r.stops.every(id => S.cards[id])) award(r.id); }
-      save(); hdr();
+      save(); hdr(); event('catch', p, via);
       setTimeout(() => { closeSheet(); openPlace(p); }, 900);
     });
   });
@@ -383,6 +431,12 @@ function inShelter() {
 }
 
 // ---------- маршрути ----------
+// Маршрут у Google Maps (Maps URLs: до 9 проміжних точок, пішки або авто).
+function gmapsRoute(r) {
+  const pts = r.stops.map(id => byId(id)).map(p => `${p.lat},${p.lon}`);
+  const mode = r.mode === 'car' ? 'driving' : 'walking';
+  return `https://www.google.com/maps/dir/?api=1&origin=${pts[0]}&destination=${pts.at(-1)}&waypoints=${encodeURIComponent(pts.slice(1, -1).slice(0, 9).join('|'))}&travelmode=${mode}`;
+}
 function renderRoutes() {
   const v = $('#view'); v.innerHTML = '';
   const w = el('div', { class: 'pad' }, el('h1', {}, 'Маршрути'), el('p', { class: 'muted' }, 'Маршрути прокладено тротуарами й переходами за даними OpenStreetMap. Під час тривоги маршрут стає на паузу, а мапа показує укриття.'));
@@ -390,19 +444,56 @@ function renderRoutes() {
     const done = r.stops.filter(id => S.cards[id]).length;
     w.append(el('div', { class: 'card' }, el('b', {}, f(r, 'name'), r.mode === 'car' ? ' 🚗' : ' 🚶'), el('p', { class: 'small muted' }, `${f(r, 'desc')} ≈ ${r.minutes} хв · зібрано ${done}/${r.stops.length}`),
       el('ol', { class: 'stops' }, r.stops.map(id => { const p = byId(id); return el('li', { class: S.cards[id] ? 'done' : '' }, S.cards[id] ? nm(p) : `${nm(p).replace(/\s*\(.*\)/, '')}`); })),
-      el('button', { class: 'btn block', style: 'margin-top:10px', onclick: () => { S.route = { id: r.id, t: Date.now() }; save(); go('map'); } }, S.route?.id === r.id ? 'Показати на мапі' : 'Почати маршрут')));
+      el('button', { class: 'btn block', style: 'margin-top:10px', onclick: () => { S.route = { id: r.id, t: Date.now() }; save(); go('map'); } }, S.route?.id === r.id ? 'Показати на мапі' : 'Почати маршрут'),
+      el('a', { class: 'small', href: gmapsRoute(r), target: '_blank', rel: 'noopener', style: 'display:inline-block;margin-top:8px' }, 'Відкрити маршрут у Google Maps')));
   }
   w.append(el('div', { class: 'card' }, el('b', {}, 'Створити свій маршрут'), el('p', { class: 'small' }, 'Учитель, школа чи інше місто можуть додати маршрут без програмування: таблиця з точками, текстами й кодами табличок. Інструкція — у файлі docs/AUTHOR_GUIDE.md репозиторію.')));
   v.append(w);
 }
 
 // ---------- камера ----------
+// ---------- AR-компас «Навколо»: мітки пам’яток поверх камери за напрямом і відстанню ----------
+// Без трекінгу зображень: потрібні лише позиція (GPS або опорна точка) і компас телефона.
+const AROUND = { h: null, off: null, fov: 60, max: 1500 };
+function stopAround() { if (AROUND.off) { AROUND.off(); AROUND.off = null; } }
+function aroundMode(box) {
+  const pos = here();
+  box.append(el('p', { class: 'muted small' }, pos ? `Повертайте телефон — мітки показують пам’ятки в радіусі ${fmtDist(AROUND.max)}${POS.ok ? '' : ' від останнього підтвердженого місця'}.` : 'Позиція невідома: увімкніть GPS або підтвердіть будь-яке місце QR-кодом.'));
+  const cam = el('div', { class: 'cam around' }), layer = el('div', { class: 'labels', 'aria-live': 'polite' }), hud = el('div', { class: 'hud' }, 'Компас…');
+  cam.append(layer, hud); box.append(cam);
+  const manual = el('input', { type: 'range', min: 0, max: 359, value: 0, 'aria-label': 'Напрям погляду вручну (якщо компаса немає), градусів' });
+  box.append(el('label', { class: 'small muted', style: 'display:block;margin-top:6px' }, 'Немає компаса? Поверніть повзунок: ', manual));
+  if (pos) startGps();
+  openVideo(cam, err => box.append(el('p', { class: 'paused' }, err + ' Мітки працюють і без камери.')));
+  const draw = () => {
+    const p0 = here(); layer.innerHTML = ''; if (!p0 || AROUND.h == null) return;
+    hud.textContent = `${Math.round(AROUND.h)}° · ${compassWord(AROUND.h)}`;
+    const W = cam.clientWidth || 360;
+    const items = D.places.map(p => ({ p, d: dist(p0, p), b: bearing(p0, p) })).filter(x => x.d <= AROUND.max && x.d > 5).sort((a, b) => b.d - a.d);
+    for (const x of items) {
+      const delta = ((x.b - AROUND.h + 540) % 360) - 180;
+      if (Math.abs(delta) > AROUND.fov / 2) continue;
+      const got = !!S.cards[x.p.id], left = W / 2 + delta / AROUND.fov * W, top = 20 + Math.min(1, x.d / AROUND.max) * 55;
+      const b = el('button', { class: 'tag' + (got ? ' got' : ''), style: `left:${left}px;top:${top}%`, 'data-id': x.p.id, onclick: () => { award('around'); openPlace(x.p); } },
+        el('b', {}, got ? nm(x.p) : 'Хранитель?'), el('span', {}, fmtDist(x.d)));
+      layer.append(b);
+    }
+    if (!layer.children.length) layer.append(el('div', { class: 'tag empty', style: 'left:50%;top:45%' }, 'У цьому напрямі пам’яток немає — поверніться'));
+  };
+  const onOri = e => { const hd = e.webkitCompassHeading ?? (e.absolute || e.type === 'deviceorientationabsolute' ? (e.alpha != null ? (360 - e.alpha) % 360 : null) : null); if (hd == null) return; AROUND.h = hd; manual.value = Math.round(hd); draw(); };
+  manual.oninput = () => { AROUND.h = +manual.value; draw(); };
+  addEventListener('deviceorientationabsolute', onOri); addEventListener('deviceorientation', onOri);
+  try { DeviceOrientationEvent?.requestPermission?.().catch(() => {}); } catch { /* немає компаса */ }
+  const t = setInterval(draw, 2000);
+  AROUND.off = () => { removeEventListener('deviceorientationabsolute', onOri); removeEventListener('deviceorientation', onOri); clearInterval(t); };
+  AROUND.h = null; setTimeout(() => { if (AROUND.h == null) { AROUND.h = 0; hud.textContent = 'Компаса немає — скористайтеся повзунком'; draw(); } }, 1500);
+}
 function renderCamera(mode) {
   const v = $('#view'); v.innerHTML = '';
   const w = el('div', { class: 'pad' }, el('h1', {}, 'Камера'));
   const chips = el('div', { class: 'chips', role: 'group', 'aria-label': 'Режим камери' });
   const box = el('div');
-  const modes = [['qr', 'QR-табличка'], ['ar', 'Раніше / зараз'], ['rec', 'Розпізнавання']];
+  const modes = [['qr', 'QR-табличка'], ['around', 'Навколо'], ['ar', 'Раніше / зараз'], ['rec', 'Розпізнавання']];
   for (const [id, label] of modes) chips.append(el('button', { class: 'chip', 'aria-pressed': String(id === (mode || 'qr')), onclick: () => cameraMode(id) }, label));
   w.append(chips, box); v.append(w);
   cameraMode(mode || 'qr');
@@ -410,7 +501,8 @@ function renderCamera(mode) {
 function cameraMode(mode, placeId) {
   if (cur !== 'camera') return;
   stopCamera();
-  document.querySelectorAll('.chips .chip').forEach((c, i) => c.setAttribute('aria-pressed', String(['qr', 'ar', 'rec'][i] === mode)));
+  document.querySelectorAll('#view .pad > .chips[role=group] .chip').forEach((c, i) => c.setAttribute('aria-pressed', String(['qr', 'around', 'ar', 'rec'][i] === mode)));
+  stopAround();
   const box = $('#view .pad > div:last-child'); box.innerHTML = '';
   if (mode === 'qr') {
     box.append(el('p', { class: 'muted small' }, 'Наведіть камеру на QR-код таблички з білочкою. Звичайна камера телефона теж відкриє гру за цим кодом.'));
@@ -420,6 +512,8 @@ function cameraMode(mode, placeId) {
       if (!r) return toast('Це не табличка «Харківської Білочки»');
       stopCamera(); verify(r, 'qr');
     }, err => box.append(el('p', { class: 'paused' }, err)));
+  } else if (mode === 'around') {
+    aroundMode(box);
   } else if (mode === 'ar') {
     const lost = D.places.filter(p => p.ar);
     const p = byId(placeId) || lost[0];
@@ -462,39 +556,66 @@ function cameraMode(mode, placeId) {
 const parsePlate = text => Plate.parsePlate(text, D.places, location.href);
 
 // ---------- колекція ----------
-function renderCards() {
+function renderCards(view = renderCards.view || 'grid') {
+  renderCards.view = view;
   const v = $('#view'); v.innerHTML = '';
   const n = Object.keys(S.cards).length;
-  const w = el('div', { class: 'pad' }, el('h1', {}, 'Колекція Хранителів'), el('p', { class: 'muted' }, `Зібрано ${n} з ${D.places.length}. Незібрані картки — силуетом.`));
-  const g = el('div', { class: 'grid' });
-  for (const p of D.places) {
-    const got = !!S.cards[p.id];
-    g.append(el('button', { class: 'kcard' + (got ? '' : ' locked'), onclick: () => openPlace(p), 'aria-label': got ? nm(p) : `Невідомий Хранитель, ${RAR[p.rarity]}` },
-      el('img', { src: 'img/logo.svg', alt: '' }), el('div', { class: `rar r${p.rarity}` }, RAR[p.rarity]), el('b', {}, got ? f(p, 'keeper') : '???'), el('div', { class: 'small muted' }, got ? nm(p) : '')));
+  const w = el('div', { class: 'pad' }, el('h1', {}, 'Колекція Хранителів'), el('p', { class: 'muted' }, `Зібрано ${n} з ${D.places.length}.`));
+  const tabs = el('div', { class: 'chips', role: 'group', 'aria-label': 'Вигляд колекції' });
+  for (const [id, label] of [['grid', 'Картки'], ['time', 'Стрічка часу'], ['sets', 'Набори']]) tabs.append(el('button', { class: 'chip', 'aria-pressed': String(id === view), onclick: () => renderCards(id) }, label));
+  w.append(tabs);
+  if (view === 'grid') {
+    const g = el('div', { class: 'grid' });
+    for (const p of D.places) {
+      const got = !!S.cards[p.id];
+      g.append(el('button', { class: 'kcard' + (got ? '' : ' locked'), onclick: () => openPlace(p), 'aria-label': got ? nm(p) : `Невідомий Хранитель, ${RAR[p.rarity]}` },
+        el('img', { src: 'img/logo.svg', alt: '' }), el('div', { class: `rar r${p.rarity}` }, RAR[p.rarity]), el('b', {}, got ? f(p, 'keeper') : '???'), el('div', { class: 'small muted' }, got ? nm(p) : '')));
+    }
+    w.append(g);
+  } else if (view === 'time') {
+    // Стрічка часу: усі місця за роком; незібрані показують лише рік — підказка, яку епоху шукати.
+    w.append(el('p', { class: 'small muted' }, 'Понад три століття історії центру — від 1689 до 1991 року. Незібрані місця показано лише роком.'));
+    const ol = el('ol', { class: 'timeline' });
+    for (const p of [...D.places].sort((a, b) => a.year - b.year)) {
+      const got = !!S.cards[p.id];
+      ol.append(el('li', { class: got ? 'got' : '' }, el('span', { class: 'yr' }, String(p.year)),
+        el('button', { class: 'row-btn', onclick: () => openPlace(p) }, el('b', {}, got ? nm(p) : 'Невідомий Хранитель'), el('span', { class: 'small muted' }, got ? f(p, 'short') : RAR[p.rarity]))));
+    }
+    w.append(ol);
+  } else {
+    for (const st of D.sets) {
+      const have = st.places.filter(id => S.cards[id]).length, done = have === st.places.length;
+      w.append(el('div', { class: 'card set' + (done ? ' done' : '') }, el('b', {}, (done ? '✅ ' : '🧩 ') + f(st, 'name')),
+        el('p', { class: 'small' }, f(st, 'desc')), el('div', { class: 'bar' }, el('i', { style: `width:${Math.round(have / st.places.length * 100)}%` })),
+        el('p', { class: 'small muted' }, `${have} з ${st.places.length} · бонус ${st.bonus} XP${done ? ' отримано' : ''}`),
+        el('div', { class: 'chips' }, st.places.map(id => { const p = byId(id); return el('button', { class: 'chip', onclick: () => openPlace(p) }, S.cards[id] ? nm(p) : '???'); }))));
+    }
   }
-  w.append(g); v.append(w);
+  v.append(w);
 }
-
-// ---------- профіль ----------
 function renderMe() {
   const v = $('#view'); v.innerHTML = '';
   const L = level(), pct = L.next ? Math.round((S.xp - L.from) / (L.next[0] - L.from) * 100) : 100;
   const w = el('div', { class: 'pad' }, el('h1', {}, L.name), el('div', { class: 'bar' }, el('i', { style: `width:${pct}%` })),
     el('p', { class: 'small muted' }, L.next ? `${S.xp} XP · до рівня «${L.next[1]}» — ${L.next[0] - S.xp} XP` : `${S.xp} XP · найвищий рівень`));
+  const q = P.questOf(), today = P.dayKey(), qd = S.daily[today], sk = P.streak(S.days);
+  w.append(el('div', { class: 'card quest' + (qd ? ' done' : '') }, el('b', {}, qd ? '✅ Завдання дня виконано' : '📅 Завдання дня'), el('p', {}, q.text),
+    el('p', { class: 'small muted' }, `+${P.QUEST_XP} XP · нове завдання щодня опівночі · серія: ${sk} ${sk === 1 ? 'день' : sk >= 2 && sk <= 4 ? 'дні' : 'днів'} поспіль 🔥`)));
   w.append(el('h2', {}, 'Досягнення'), el('div', { class: 'ach' }, ACH.map(([id, ic, name, desc]) => el('div', { class: S.ach[id] ? '' : 'off', title: desc }, el('b', {}, ic), name))));
   const sw = (key, label, after) => el('label', { class: 'sw' }, label, el('input', { type: 'checkbox', checked: !!S.settings[key], onchange: e => { S.settings[key] = e.target.checked; save(); hdr(); after && after(); } }));
-  w.append(el('h2', {}, 'Ігротека'), el('div', { class: 'chips' }, Games.calmList().map(([name, fn]) => el('button', { class: 'chip', onclick: () => { const bx = el('div'); sheet(bb => { bb.append(el('h1', {}, name), bx); fn(bx, D.places, null, () => {}); }); } }, name))));
+  w.append(el('h2', {}, 'Ігротека'), el('div', { class: 'chips' }, Games.calmList().map(([name, fn]) => el('button', { class: 'chip', onclick: () => { const bx = el('div'); sheet(bb => { bb.append(el('h1', {}, name), bx); fn(bx, D.places, null, ok => ok && event('game', Games.keyOf(fn))); }); } }, name))));
   w.append(el('h2', {}, 'Налаштування'), el('div', { class: 'card' },
     sw('big', 'Великий шрифт'), sw('calm', 'Менше анімацій'), sw('contrast', 'Висока контрастність'),
     sw('list', 'Список поруч замість мапи'), sw('shelters', 'Завжди показувати укриття на мапі'),
     sw('drill', 'Навчальна тривога (тренування)', () => pollAlerts())));
+  w.append(el('h2', {}, 'Збереження прогресу'), saveCard());
   w.append(el('h2', { id: 'suggest' }, 'Дані про укриття'), el('div', { class: 'card small' }, 'Мешканці пропонують оновлення (фото входу, «відчинено/зачинено», пандус), модератори-волонтери перевіряють їх у спільній таблиці, а застосунок показує лише перевірене — з джерелом і датою. Пропозицію можна надіслати через форму проєкту на GitHub (Issues).'));
   w.append(el('h2', {}, 'Про проєкт'), el('div', { class: 'card small' },
     el('img', { src: 'img/lockup.svg', alt: 'Харківська Білочка', style: 'width:100%;max-width:320px' }),
     el('p', {}, 'Автор: Дмитро Шевченко, учень 10-Б класу КЗ «Харківський ліцей № 65 Харківської міської ради».'),
     el('p', {}, 'Науковий керівник: Мензеров Олександр Олександрович, учитель технологій і інформатики.'),
     el('p', {}, 'Мала академія наук України, відділення інформаційних технологій. Харків – 2027.'),
-    el('p', { class: 'src' }, 'Мапа: © OpenStreetMap contributors. Маршрути: OSRM / FOSSGIS. Знак білочки на основі іконки Lucide (ISC). Прогрес зберігається лише на вашому пристрої.')));
+    el('p', { class: 'src' }, 'Мапа: © OpenStreetMap contributors, запасна — © CARTO. Маршрути: OSRM / FOSSGIS. Знак білочки на основі іконки Lucide (ISC). Прогрес зберігається на вашому пристрої; копію на Google Диск — лише за вашою згодою.')));
   w.append(el('button', { class: 'btn ghost block', onclick: () => { if (confirm('Скинути прогрес на цьому пристрої?')) { localStorage.removeItem(KEY); location.reload(); } } }, 'Почати спочатку'));
   v.append(w);
 }
@@ -502,6 +623,58 @@ function renderMe() {
 // ---------- старт ----------
 // Посилання з таблички (QR — камерою, NFC — дотиком: на мітці те саме посилання з &v=n) або ?location=<id>.
 // Працює і під час запуску, і коли застосунок уже відкритий (подія hashchange).
+// ---------- збереження: файл і Google Диск (AppDataFolder) ----------
+function applyImported(data) {
+  const clean = P.sanitize(data, D.places, ACH.map(a => a[0]));
+  const m = P.merge({ cards: S.cards, ach: S.ach, daily: S.daily, days: S.days }, clean);
+  Object.assign(S, m); save(); hdr();
+  return Object.keys(clean.cards).length;
+}
+function saveCard() {
+  const box = el('div', { class: 'card small' });
+  box.append(el('p', {}, 'Прогрес зберігається на цьому пристрої. Щоб перенести його на інший телефон, збережіть файл або увімкніть копію на Google Диску.'));
+  const file = el('input', { type: 'file', accept: 'application/json,.json', hidden: true, 'aria-label': 'Файл прогресу', onchange: async e => {
+    const fl = e.target.files[0]; e.target.value = ''; if (!fl) return;
+    if (fl.size > 100000) return toast('Файл завеликий для прогресу гри');
+    try { const n = applyImported(JSON.parse(await fl.text())); toast(`Прогрес відновлено: ${n} карток із файлу`); go('me'); } catch (err) { toast(err.message.startsWith('Файл') || err.message.startsWith('Це') ? err.message : 'Не вдалося прочитати файл'); }
+  } });
+  box.append(el('div', { class: 'row' },
+    el('button', { class: 'btn alt', onclick: () => { const blob = new Blob([JSON.stringify(P.exportData(S))], { type: 'application/json' }); const a = el('a', { href: URL.createObjectURL(blob), download: `bilochka-progress-${P.dayKey()}.json` }); document.body.append(a); a.click(); a.remove(); toast('Файл прогресу збережено'); } }, 'Зберегти у файл'),
+    el('button', { class: 'btn ghost', onclick: () => file.click() }, 'Відновити з файлу')), file);
+  if (CFG.GOOGLE_CLIENT_ID) {
+    box.append(el('button', { class: 'btn ghost block', style: 'margin-top:8px', onclick: () => driveSync() }, S.settings.drive ? '☁️ Синхронізувати з Google Диском' : '☁️ Увімкнути копію на Google Диску'),
+      el('p', { class: 'muted' }, 'Застосунок бачить лише власну приховану теку на вашому Диску (доступ drive.appdata), а не ваші файли.' + (S.settings.driveAt ? ` Остання синхронізація: ${new Date(S.settings.driveAt).toLocaleString('uk-UA')}.` : '')));
+  }
+  return box;
+}
+function loadScript(src) { return new Promise((ok, bad) => { if (document.querySelector(`script[src="${src}"]`)) return ok(); const t = el('script', { src, async: '' }); t.onload = ok; t.onerror = () => bad(new Error('script')); document.head.append(t); }); }
+const DRIVE = 'https://www.googleapis.com', DFILE = 'bilochka-progress.json';
+async function driveToken() {
+  await loadScript('https://accounts.google.com/gsi/client');
+  return new Promise((ok, bad) => {
+    const c = google.accounts.oauth2.initTokenClient({ client_id: CFG.GOOGLE_CLIENT_ID, scope: 'https://www.googleapis.com/auth/drive.appdata',
+      callback: r => r.access_token ? ok(r.access_token) : bad(new Error(r.error || 'token')), error_callback: e => bad(new Error(e.type || 'denied')) });
+    c.requestAccessToken({ prompt: S.settings.drive ? '' : 'consent' });
+  });
+}
+async function driveSync() {
+  try {
+    const tok = await driveToken(), H = { Authorization: 'Bearer ' + tok };
+    const list = await (await fetch(`${DRIVE}/drive/v3/files?spaces=appDataFolder&fields=files(id,name)&q=${encodeURIComponent(`name='${DFILE}'`)}`, { headers: H })).json();
+    const id = list.files?.[0]?.id;
+    let n = 0;
+    if (id) { const remote = await (await fetch(`${DRIVE}/drive/v3/files/${id}?alt=media`, { headers: H })).json(); n = applyImported(remote); }
+    const meta = id ? {} : { name: DFILE, parents: ['appDataFolder'] };
+    // Багатокомпонентне завантаження Drive API: метадані + вміст в одному запиті multipart/related.
+    const bd = 'hb' + Math.random().toString(36).slice(2);
+    const body = `--${bd}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${bd}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify(P.exportData(S))}\r\n--${bd}--`;
+    const up = await fetch(`${DRIVE}/upload/drive/v3/files${id ? '/' + id : ''}?uploadType=multipart`, { method: id ? 'PATCH' : 'POST', headers: { ...H, 'Content-Type': `multipart/related; boundary=${bd}` }, body });
+    if (!up.ok) throw new Error('upload ' + up.status);
+    S.settings.drive = true; S.settings.driveAt = Date.now(); save();
+    toast(id ? `Синхронізовано з Google Диском (${n} карток у копії)` : 'Копію прогресу створено на Google Диску'); go('me');
+  } catch (e) { toast(/denied|access_denied|popup/.test(e.message) ? 'Доступ до Google Диска не надано' : 'Не вдалося синхронізувати: перевірте інтернет'); }
+}
+
 async function handleLink() {
   const q = new URLSearchParams(location.search);
   if (location.hash.includes('p=')) {
@@ -518,8 +691,10 @@ async function handleLink() {
   return false;
 }
 async function boot() {
-  const [pl, ro, sh] = await Promise.all(['places', 'routes', 'shelters'].map(n => fetch(`data/${n}.json`).then(r => r.json())));
-  D = { places: pl.places, routes: ro.routes, shelters: sh.shelters, shNote: sh.note };
+  const isNew = !localStorage.getItem(KEY);   // до першого save(), інакше новачок не побачить вступу
+  const [pl, ro, sh, se] = await Promise.all(['places', 'routes', 'shelters', 'sets'].map(n => fetch(`data/${n}.json`).then(r => r.json())));
+  D = { places: pl.places, routes: ro.routes, shelters: sh.shelters, sets: se.sets, shNote: sh.note };
+  save();   // перерахувати XP за новими правилами (міграція старих збережень)
   hdr(); paintAlert(); nav();
   $('#alert').onclick = () => openShelter();
   $('#lang').onclick = () => { S.settings.lang = S.settings.lang === 'en' ? 'uk' : 'en'; save(); hdr(); nav(); go(cur); toast(S.settings.lang === 'en' ? 'English: menu, places and routes. Other screens are still in Ukrainian.' : 'Мова: українська'); };
@@ -528,7 +703,7 @@ async function boot() {
   // Відкриття з QR-таблички звичайною камерою телефона.
   const opened = await handleLink();
   window.addEventListener('hashchange', handleLink);
-  if (!opened && !localStorage.getItem(KEY)) onboarding();
+  if (!opened && isNew) onboarding();
   if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 function onboarding() {
