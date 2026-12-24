@@ -111,7 +111,7 @@ for (const [name, act] of [['Мапа', async p => {}], ['Маршрути', asy
   await check(`Доступність (axe-core, WCAG 2.1 AA): ${name} — без серйозних і критичних порушень`, async () => {
     const { ctx, p } = await mk({ osm: true, carto: true });
     await p.goto(U); await p.waitForTimeout(700); await close(p); await act(p); await p.waitForTimeout(400);
-    await p.addScriptTag({ content: AXE });
+    await p.evaluate(AXE);   // через DevTools: CSP сторінки лишається ввімкненою
     const r = await p.evaluate(async () => (await axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] })).violations
       .filter(v => v.impact === 'serious' || v.impact === 'critical').map(v => `${v.id}(${v.nodes.length}): ${v.nodes.slice(0, 2).map(n => n.target.join(' ')).join(' ; ')}`));
     await ctx.close(); assert(!r.length, r.join(' | '));

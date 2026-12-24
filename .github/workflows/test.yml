@@ -1,0 +1,32 @@
+# Автоматичні тести на кожен PR і push у main: модульні (node --test) і наскрізні в Chromium (екран 360 px).
+name: Тести
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Залежності для тестів
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: Модульні тести
+        run: npm test
+      - name: Наскрізні тести
+        run: npm run e2e
+      - name: Скріншоти й результати
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-out
+          path: tests/out/
+          retention-days: 7

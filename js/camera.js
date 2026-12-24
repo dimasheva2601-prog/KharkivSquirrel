@@ -16,6 +16,8 @@ export async function startQr(cam, onText, onErr) {
   const frame = document.createElement('div'); frame.className = 'frame'; cam.append(frame);
   const v = await open(cam, onErr); if (!v) return;
   const det = 'BarcodeDetector' in window ? new window.BarcodeDetector({ formats: ['qr_code'] }) : null;
+  // jsQR (≈ 250 КБ) потрібен лише там, де немає вбудованого BarcodeDetector (наприклад, iPhone), і лише коли сканер відкрито.
+  if (!det && !window.jsQR) await new Promise(ok => { const s = document.createElement('script'); s.src = 'vendor/jsQR.js'; s.onload = s.onerror = ok; document.head.append(s); });
   const c = document.createElement('canvas'), ctx = c.getContext('2d', { willReadFrequently: true });
   let busy = false;
   const tick = async () => {
