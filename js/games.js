@@ -1,5 +1,5 @@
 // Мініігри. Усі працюють без інтернету й без таймерів-«покарань» (доступність).
-const el = (t, a = {}, ...k) => { const e = document.createElement(t); for (const [x, v] of Object.entries(a)) x.startsWith('on') ? e.addEventListener(x.slice(2), v) : e.setAttribute(x, v); e.append(...k); return e; };
+const el = (t, a = {}, ...k) => { const e = document.createElement(t); for (const [x, v] of Object.entries(a)) x.startsWith('on') ? e.addEventListener(x.slice(2), v) : e.setAttribute(x, v); e.append(...k.flat().filter(c => c != null)); return e; };
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const say = (box, t, ok) => { const p = el('p', { class: ok ? '' : 'muted', role: 'status' }, t); box.append(p); };
 
@@ -17,6 +17,7 @@ export function tap(box, _all, _p, done) {
 
 // 2. Хронологія: розставити пам’ятки за роком.
 export function chrono(box, all, p, done) {
+  all = dated(all); if (p && !p.year) p = null;
   const set = shuffle(p ? [p, ...shuffle(all.filter(x => x !== p)).slice(0, 2)] : shuffle(all).slice(0, 3));
   const need = set.slice().sort((a, b) => a.year - b.year);
   box.append(el('p', { class: 'muted' }, 'Натискайте від найдавнішої пам’ятки до найновішої.'));
@@ -33,6 +34,7 @@ export function chrono(box, all, p, done) {
 
 // 3. Вікторина: рік пам’ятки.
 export function quiz(box, all, p, done) {
+  all = dated(all); if (p && !p.year) p = null;
   p = p || all[Math.floor(Math.random() * all.length)];
   const opts = shuffle([p.year, p.year - 23, p.year + 17, p.year - 61]);
   box.append(el('p', {}, `У якому році завершили «${p.name.replace(' (втрачений)', '')}»?`));
@@ -67,7 +69,7 @@ export function restore(box, all, p, done) {
   p = p || all[Math.floor(Math.random() * all.length)];
   box.append(el('p', { class: 'muted' }, 'Обережно розчистіть листівку — під пилом історія місця.'));
   const wrap = el('div', { class: 'game', style: 'height:240px;background:#F5E4D2;display:grid;place-items:center;text-align:center;padding:16px' });
-  wrap.append(el('div', {}, el('b', { style: 'font-size:1.3em' }, p.name.replace(' (втрачений)', '')), el('p', {}, String(p.year)), el('p', { class: 'small' }, p.fact)));
+  wrap.append(el('div', {}, el('b', { style: 'font-size:1.3em' }, p.name.replace(' (втрачений)', '')), p.year ? el('p', {}, String(p.year)) : null, el('p', { class: 'small' }, p.fact)));
   const c = el('canvas', { 'aria-label': 'Пил на листівці: проведіть, щоб розчистити', role: 'img', style: 'position:absolute;inset:0;width:100%;height:100%;touch-action:none' });
   wrap.append(c); box.append(wrap);
   const fin = el('button', { class: 'btn ghost block', style: 'margin-top:8px' }, 'Розчистити все (для доступності)');
@@ -90,6 +92,7 @@ export function restore(box, all, p, done) {
 
 // 6. Правда чи міф: три твердження про пам’ятки.
 export function truth(box, all, p, done) {
+  all = dated(all); if (p && !p.year) p = null;
   const pool = p ? [p, ...shuffle(all.filter(x => x !== p)).slice(0, 2)] : shuffle(all).slice(0, 3);
   const qs = pool.map((x, i) => {
     const real = i === 0 || Math.random() < 0.5, shift = [-30, 25, 40, -55][Math.floor(Math.random() * 4)];
@@ -109,7 +112,9 @@ export function truth(box, all, p, done) {
   show();
 }
 
-export function pick(p, _all, forced) { const g = [tap, chrono, quiz, restore, truth]; if (forced) return { tap, chrono, quiz, restore, truth, memory }[forced] || g[0]; return g[Math.floor(Math.random() * g.length)]; }
+// Ігри з роком («Хронологія», «Вікторина», «Правда чи міф») — лише для місць із роком (у користувацьких маршрутах рік необов’язковий).
+const dated = all => all.filter(x => Number.isFinite(x.year));
+export function pick(p, _all, forced) { const g = p && !Number.isFinite(p.year) ? [tap, restore] : [tap, chrono, quiz, restore, truth]; if (forced) return { tap, chrono, quiz, restore, truth, memory }[forced] || g[0]; return g[Math.floor(Math.random() * g.length)]; }
 export function calmList() { return [['Пам’ять', memory], ['Реставратор', restore], ['Правда чи міф', truth], ['Хронологія', chrono], ['Вікторина', quiz]]; }
 
 // Назва гри для подій (завдання дня «Правда чи міф»).

@@ -8,6 +8,8 @@
   paving 300×300  — вставка в тротуар; лише для порівняння: без NFC, вищі вимоги до матеріалу
 
 Запуск: python3 plates/make_plates.py   (потрібні segno і rsvg-convert)
+Для свого маршруту: python3 plates/make_plates.py --pack examples/route-example.json --pack-url <посилання на файл>
+  (QR тоді містить ще й &pack=<посилання>: якщо маршруту в грі ще немає, застосунок запропонує його додати)
 QR містить посилання …/#p=<id>&k=<ключ>; NFC-мітка — те саме посилання з &v=n.
 """
 import json, hashlib, re, subprocess, os, segno
@@ -25,8 +27,10 @@ def key(p):
     return hashlib.sha256(f"{p['id']}:{norm(p['code'])}".encode()).hexdigest()[:6]
 
 
+PACK_URL = ''
 def url(p, nfc=False):
-    return f"{BASE}#p={p['id']}&k={key(p)}" + ('&v=n' if nfc else '')
+    from urllib.parse import quote
+    return f"{BASE}#p={p['id']}&k={key(p)}" + ('&v=n' if nfc else '') + (f"&pack={quote(PACK_URL, safe='')}" if PACK_URL else '')
 
 
 def qr(data, x, y, size):
@@ -137,7 +141,35 @@ def paving(p):
 
 FORMATS = {'stand': stand, 'post': post, 'bench': bench, 'stop': stop}
 
+def load_pack(path):
+    # Той самий простір імен, що й у js/packs.js: id місця в грі — «пакет:місце», код — без пробілів, апострофів і дефісів.
+    import csv as _csv
+    text = open(path, encoding='utf-8-sig').read()
+    if text.lstrip().startswith('{'):
+        d = json.loads(text); pid = re.sub(r'[^a-z0-9-]', '', str(d['id']).lower())[:32]; rows = d['places']
+    else:
+        rows = list(_csv.DictReader(text.splitlines())); pid = re.sub(r'[^a-z0-9-]', '', next(r['pack_id'] for r in rows if r.get('pack_id')).lower())[:32]
+    out = []
+    for r in rows:
+        if not r.get('code'): continue
+        out.append({'id': f"{pid}:{re.sub(r'[^a-z0-9-]', '', str(r['id']).lower())[:32]}", 'name': r['name'], 'code': norm(r['code'])})
+    return pid, out
+
 if __name__ == '__main__':
+    import argparse
+    ap = argparse.ArgumentParser(); ap.add_argument('--pack'); ap.add_argument('--pack-url', default='')
+    a = ap.parse_args()
+    if a.pack:
+        PACK_URL = a.pack_url
+        pid, places = load_pack(a.pack)
+        OUT = os.path.join(HERE, 'print-' + pid); os.makedirs(OUT, exist_ok=True)
+        for fmt, fn in FORMATS.items():
+            files = []
+            for p in places:
+                f = os.path.join(OUT, f'{fmt}_{p["id"].replace(":", "_")}.svg'); open(f, 'w').write(fn(p)); files.append(f)
+            subprocess.run(['rsvg-convert', '-f', 'pdf', '-o', os.path.join(OUT, f'plates_{fmt}.pdf')] + files, check=True)
+        for p in places: print(p['id'], url(p))
+        raise SystemExit
     os.makedirs(OUT, exist_ok=True)
     for fmt, fn in FORMATS.items():
         files = []
