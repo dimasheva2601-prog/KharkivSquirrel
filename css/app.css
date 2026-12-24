@@ -46,14 +46,14 @@ p{line-height:1.5}
 .btn.block{width:100%}
 .btn[disabled]{opacity:.5}
 .chips{display:flex;gap:8px;flex-wrap:wrap}
-.chip{border:1.5px solid var(--line);background:#fff;border-radius:20px;padding:7px 12px;font-size:.88em}
+.chip{border:1.5px solid var(--line);background:#fff;border-radius:22px;padding:9px 14px;font-size:.88em;min-height:44px;display:inline-flex;align-items:center;gap:6px;color:var(--ink)}
 .chip[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
 #map{position:absolute;inset:0}
 .mapbar{position:absolute;left:10px;right:10px;bottom:10px;z-index:500;display:flex;gap:8px;flex-wrap:wrap}
 .mapbar .btn{box-shadow:0 4px 14px rgba(0,0,0,.18)}
 .leaflet-container{font:inherit;background:#e8e2d8}
-.pin{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.3);font-weight:700;color:#fff}
-.pin img{width:30px;height:30px}
+.pin{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.3);font-weight:700;color:#fff}
+.pin img{width:32px;height:32px}
 .pin.locked{background:#8D8378}
 .pin.got{background:var(--acc)}
 .pin.stop{background:var(--ink);font-size:14px}
@@ -63,7 +63,7 @@ p{line-height:1.5}
 .sheet[hidden]{display:none}
 .sheet-in{background:var(--bg);width:100%;max-width:560px;max-height:88dvh;overflow:auto;border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));position:relative}
 .sheet .x{position:absolute;right:10px;top:8px;border:0;background:var(--tan);width:40px;height:40px;border-radius:50%;font-size:22px}
-#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 112px);transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:3000;max-width:90%;text-align:center}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 88px);transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:3000;max-width:90%;text-align:center}
 #toast.on{opacity:1}
 .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
 .kcard{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:12px;text-align:center;position:relative}
@@ -105,8 +105,8 @@ label.sw input{width:22px;height:22px}
 :focus-visible{outline:3px solid var(--honey);outline-offset:2px}
 
 /* --- доступність і тривога --- */
-.lang{flex:none;border:1px solid #6E5F50;background:transparent;color:#fff;border-radius:20px;padding:4px 9px;font:inherit;font-size:.75em;min-height:32px}
-.lang::before{content:"🌐 "}
+.lang{flex:none;border:1px solid #6E5F50;background:transparent;color:#fff;border-radius:22px;padding:4px 10px;font:inherit;font-size:.78em;min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;gap:5px}
+
 body.alerting::after{content:"";position:fixed;inset:0;border:5px solid #C62828;pointer-events:none;z-index:9999}
 body.contrast{--bg:#fff;--card:#fff;--ink:#000;--muted:#1a1a1a;--line:#000;--acc:#000;--acc2:#000;--tan:#FFE600}
 body.contrast .btn{border:2px solid #000}
@@ -162,3 +162,33 @@ body.contrast .ach div.off{background:#fff;color:#000}
 .tip .x2{flex:none;border:0;background:var(--ink);color:#fff;border-radius:10px;padding:6px 10px;font:inherit;font-size:.85em;min-height:36px}
 #view > .tip{position:absolute;top:56px;left:10px;right:10px;z-index:560}
 body.contrast .tip{background:#fff;border:2px solid #000}
+/* --- після UI-рев’ю: зони натискання, іконки, маркери маршруту, широкі екрани --- */
+.ic{flex:none;vertical-align:-3px}
+.btn .ic{margin-right:6px}
+.tip .ic{margin-top:2px;color:var(--acc2)}
+.sheet .x{min-width:44px;min-height:44px}
+.leaflet-touch .leaflet-bar a{width:44px;height:44px;line-height:44px;font-size:20px}
+label.sw{min-height:52px}
+label.sw input{width:26px;height:26px}
+details>summary{min-height:44px;display:flex;align-items:center;gap:6px}
+input[type=range]{min-height:44px}
+.pin.onroute{border-color:var(--ink)}
+.pin.locked.onroute{background:#5E544A;font-size:15px}
+.pin .no{position:absolute;right:-8px;top:-8px;min-width:22px;height:22px;border-radius:11px;background:var(--ink);color:#fff;font-size:12px;display:grid;place-items:center;border:2px solid #fff}
+.pin{position:relative}
+.next .approx{color:var(--muted)}
+@media (min-width:900px){
+  #app{max-width:1040px;box-shadow:0 0 0 1px var(--line)}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
+  .ach{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
+  .sheet{align-items:center}
+  .sheet-in{max-width:640px;border-radius:22px;max-height:86dvh}
+  .pad{padding-left:28px;padding-right:28px}
+  .next{max-width:520px}
+}
+.card a.small{display:inline-flex;align-items:center;min-height:44px}
+.chip{min-width:44px;justify-content:center}
+label.sw input{width:44px;height:26px;margin:9px 0}
+
+.mapbar{align-items:flex-end}
+.mapbar > .btn{align-self:flex-end}
