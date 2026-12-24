@@ -62,7 +62,7 @@ test('QR-ключ для місця з пакета рахується так с
 });
 test('ключ табличок свого маршруту: JS = генератор табличок (Python)', async () => {
   const { execFileSync } = await import('node:child_process');
-  const out = execFileSync('python3', ['plates/make_plates.py', '--pack', 'examples/route-example.json'], { cwd: new URL('..', import.meta.url) }).toString();
+  const out = execFileSync('python3', ['plates/make_plates.py', '--pack', 'examples/route-example.json', '--keys-only'], { cwd: new URL('..', import.meta.url) }).toString();
   const { pack } = parse(read('examples/route-example.json'), Papa);
   for (const p of pack.places) assert.ok(out.includes(`#p=${p.id}&k=${await plateKey(p)}`), p.id);
 });

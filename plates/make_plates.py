@@ -12,7 +12,7 @@
   (QR тоді містить ще й &pack=<посилання>: якщо маршруту в грі ще немає, застосунок запропонує його додати)
 QR містить посилання …/#p=<id>&k=<ключ>; NFC-мітка — те саме посилання з &v=n.
 """
-import json, hashlib, re, subprocess, os, segno
+import json, hashlib, re, subprocess, os
 
 BASE = 'https://dimasheva2601-prog.github.io/KharkivSquirrel/'
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -35,6 +35,7 @@ def url(p, nfc=False):
 
 def qr(data, x, y, size):
     """QR рівня H з тихою зоною 4 модулі (вимога ISO/IEC 18004) у квадраті size×size."""
+    import segno   # лише для малювання; для --keys-only не потрібен
     m = segno.make(data, error='h').matrix
     n = len(m) + 8; c = size / n; d = []
     for r, row in enumerate(m):
@@ -157,11 +158,14 @@ def load_pack(path):
 
 if __name__ == '__main__':
     import argparse
-    ap = argparse.ArgumentParser(); ap.add_argument('--pack'); ap.add_argument('--pack-url', default='')
+    ap = argparse.ArgumentParser(); ap.add_argument('--pack'); ap.add_argument('--pack-url', default=''); ap.add_argument('--keys-only', action='store_true', help='лише надрукувати посилання QR, без малювання')
     a = ap.parse_args()
     if a.pack:
         PACK_URL = a.pack_url
         pid, places = load_pack(a.pack)
+        if a.keys_only:
+            for p in places: print(p['id'], url(p))
+            raise SystemExit
         OUT = os.path.join(HERE, 'print-' + pid); os.makedirs(OUT, exist_ok=True)
         for fmt, fn in FORMATS.items():
             files = []
